@@ -320,6 +320,12 @@ kbd{align-self:start;background:color-mix(in srgb,var(--sc,var(--vio)) 30%,trans
 .mcard.on:hover .mlogo{transform:rotate(-5deg) scale(1.14)}
 .lmlogo{width:52px;height:52px;object-fit:contain;filter:drop-shadow(0 4px 6px rgba(0,0,0,.45));animation:pop .35s ease}
 @media(prefers-reduced-motion:reduce){.mlogo,.lmlogo{transition:none;animation:none}}
+
+/* écran titre : logo image */
+.tlogo{display:block;width:min(900px,86vw);height:auto;margin:0 auto;filter:drop-shadow(0 18px 40px rgba(0,0,0,.45))}
+#title h1{filter:none}
+.qinfo{margin:4px 0 0;font-size:13px;color:var(--dim);min-height:0}.qinfo:empty{display:none}
+.about{margin:4px 0 0;font-size:14px;color:#cfd5dc}
 </style>
 </head>
 <body>
@@ -328,10 +334,8 @@ kbd{align-self:start;background:color-mix(in srgb,var(--sc,var(--vio)) 30%,trans
 <div id="loading"><div>Chargement des personnages…</div><div class="bar"><i id="loadbar"></i></div><div id="loadp">0 Mo</div></div>
 
 <section id="title" class="scr" hidden>
-  <h1>MÉLI<span>-MÉLO</span></h1>
-  <p class="tag">Un jeu, plein de modes. Fonds-toi dans le décor, ou démasque ceux qui s'y cachent.</p>
+  <h1><img class="tlogo" src="logos/meli-melo-logo.png" alt="Méli-Mélo" width="1153" height="304"></h1>
   <button class="press" id="startB">Appuie sur une touche pour commencer</button>
-  <p class="credit">Personnages et animations : Microsoft Rocketbox, licence MIT (avatars/LICENSE-Rocketbox.txt).</p>
 </section>
 
 <section id="home" class="scr" hidden>
@@ -375,7 +379,8 @@ kbd{align-self:start;background:color-mix(in srgb,var(--sc,var(--vio)) 30%,trans
     <section><h3>Affichage</h3>
       <label class="row">Champ de vision<input type="range" id="sFov" min="50" max="95" step="1"><output id="oFov"></output></label>
       <label class="row">Ombres<input type="checkbox" id="sShadow"></label>
-      <label class="row">Qualité d'image<select id="sQual"><option value="1">Performance</option><option value="1.5">Équilibrée</option><option value="2">Haute</option></select></label>
+      <label class="row">Qualité graphique<select id="sQual"><option value="auto">Automatique</option><option value="low">Basse (petit PC)</option><option value="mid">Moyenne</option><option value="high">Haute</option></select></label>
+      <p class="qinfo" id="qInfo"></p>
       <label class="row">Mini-carte<input type="checkbox" id="sMap"></label></section>
     <section><h3>Audio</h3>
       <label class="row">Volume général<input type="range" id="sVol" min="0" max="1" step="0.05"><output id="oVol"></output></label></section>
@@ -388,6 +393,7 @@ kbd{align-self:start;background:color-mix(in srgb,var(--sc,var(--vio)) 30%,trans
         <kbd>F · Clic</kbd><span>Murder, meurtrier : sortir le couteau, poignarder</span><kbd>E · Clic</kbd><span>Murder, innocent : ramasser un indice ou le pistolet, tirer</span>
         <kbd>Clic</kbd><span>Chasseur : tirer</span><kbd>Échap</kbd><span>Pause</span>
       </div></section>
+    <section><h3>À propos</h3><p class="about">Personnages et animations : Microsoft Rocketbox, licence MIT.</p></section>
   </div>
 </div>
 
@@ -476,10 +482,20 @@ const lerpAngle=(a,b,t)=>a+wrap(b-a)*t;
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 
 /* ---------- Rendu ---------- */
-const renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+/* Qualité : presets, détection de la machine et résolution qui s'adapte aux images par seconde */
+const QP={low:{pr:.75,shadow:false,map:512,soft:false,anim:22,label:'Basse'},mid:{pr:1,shadow:true,map:1024,soft:false,anim:40,label:'Moyenne'},high:{pr:2,shadow:true,map:2048,soft:true,anim:0,label:'Haute'}};
+function detectTier(){let gpu='';try{const c=document.createElement('canvas').getContext('webgl');const x=c&&c.getExtension('WEBGL_debug_renderer_info');gpu=x?c.getParameter(x.UNMASKED_RENDERER_WEBGL):''}catch(e){}
+  const cores=navigator.hardwareConcurrency||4,mem=navigator.deviceMemory||8,big=Math.max(screen.width,screen.height)*devicePixelRatio;
+  if(/swiftshader|llvmpipe|software|mali|adreno|powervr|intel\(r\) (hd|uhd) graphics [2-6]/i.test(gpu)||cores<=2||mem<=2)return'low';
+  if(/rtx|gtx 1[0-9]{3}|radeon rx|radeon pro|apple m[1-9] (pro|max|ultra)/i.test(gpu)&&cores>=6)return'high';
+  if(/intel|uhd|iris|radeon\(tm\) graphics|vega/i.test(gpu)||cores<=4||mem<=4||big>3500)return'mid';
+  return'high'}
+const SAVED0=(()=>{try{return JSON.parse(localStorage.getItem('disguise-set')||'{}')}catch(e){return{}}})();
+const TIER=detectTier(),Q0=QP[typeof SAVED0.qual==='string'&&SAVED0.qual!=='auto'?SAVED0.qual:TIER]||QP.mid;
+const renderer=new THREE.WebGLRenderer({antialias:Q0===QP.high,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,Q0.pr));
 renderer.setSize(innerWidth,innerHeight);
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=Q0.soft?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
 $('view').appendChild(renderer.domElement);
 const cv=renderer.domElement;
@@ -491,7 +507,7 @@ scene.add(new THREE.HemisphereLight('#e4f1ff','#6b5a45',1.3));
 const sun=new THREE.DirectionalLight('#ffe0b5',2.6);
 sun.position.set(40,60,25);sun.castShadow=true;
 Object.assign(sun.shadow.camera,{left:-60,right:60,top:60,bottom:-60,near:1,far:160});
-sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0005;sun.shadow.normalBias=.02;
+sun.shadow.mapSize.set(Q0.map,Q0.map);sun.shadow.bias=-.0005;sun.shadow.normalBias=.02;
 scene.add(sun);
 addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()});
 
@@ -671,7 +687,7 @@ function buildReal(name,hunter){
   let hand=null;const b={};model.traverse(o=>{if(o.name==='Bip01_R_Hand')hand=o;if(/^Bip01_[LR]_(UpperArm|Forearm|Hand)$/.test(o.name))b[o.name.slice(6)]=o});
   let gun=null;if(hunter&&hand){gun=new THREE.Group();const m=mat('#1b1d21');for(const[w,h,d,y,z]of[[.034,.042,.2,0,0],[.03,.11,.045,-.065,-.055]]){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(0,y,z);o.castShadow=true;gun.add(o)}gun.scale.setScalar(100);gun.visible=false;hand.add(gun)}
   acts.idle.play();acts.idle.time=rand(0,acts.idle.getClip().duration);
-  return{root,model,mixer,acts,hand,b,hunter,gun,cur:'idle',name,aimW:0}}
+  return{root,model,mixer,acts,hand,b,hunter,gun,cur:'idle',name,aimW:0,fn:(Math.random()*4)|0}}
 function animateReal(a,dt){
   const R=a.real,s=a.speed;let want='idle';
   if(s>2.6)want='run';else if(s>.25)want='walk';
@@ -679,7 +695,8 @@ function animateReal(a,dt){
   if(a.y>.01)want=R.cur;
   if(want!==R.cur){const from=R.acts[R.cur],to=R.acts[want];to.reset();to.timeScale=1;to.time=/talk|listen|sit/.test(want)?rand(0,to.getClip().duration):0;to.play();from.crossFadeTo(to,/sit/.test(want+R.cur)?.45:.25,false);R.cur=want}
   const act=R.acts[want];if(want==='walk'||want==='run')act.timeScale=clamp(s/act.getClip().speed,.6,2);
-  R.mixer.update(dt);a.mesh.position.set(a.x,a.y,a.z);a.mesh.rotation.set(a.hitT>0?-Math.sin(clamp(a.hitT/.4,0,1)*Math.PI)*.22:0,a.heading,0);if(a.hitT>0)a.hitT-=dt;
+  R.acc=(R.acc||0)+dt;let step=1;if(Q.anim&&!R.aimW&&W.mode!=='murder'){const d=Math.hypot(a.x-camera.position.x,a.z-camera.position.z);step=d>Q.anim*2?4:d>Q.anim?2:1}
+  if(++R.fn%step===0||!R.fn){R.mixer.update(R.acc);R.acc=0}a.mesh.position.set(a.x,a.y,a.z);a.mesh.rotation.set(a.hitT>0?-Math.sin(clamp(a.hitT/.4,0,1)*Math.PI)*.22:0,a.heading,0);if(a.hitT>0)a.hitT-=dt;
   // posture de tir : les chasseurs tendent les bras, arme pointée devant eux
   const aimOn=W.mode==='murder'?!!a.gun&&a.alive&&s<2.6:R.hunter&&s<2.6&&(a.aim||a.role==='c'||(a.puppet&&a.kind==='hunter'&&(a.state==='chase'||a.state==='inspect')));
   R.aimW=clamp(R.aimW+(aimOn?dt:-dt)*5,0,1);
@@ -1479,7 +1496,7 @@ function checkEnd(dt){
   if(W.elapsed>=W.duration)finish('h','Le temps est écoulé : les cachés ont survécu.');
   else if(hs.length&&hs.every(h=>!h.alive))finish('c','Tous les cachés ont été démasqués.');
 }
-function pause(){if(W.state!=='play')return;W.state='pause';$('setPause').hidden=true;show('pause')}
+function pause(){if(W.state!=='play')return;W.state='pause';$('setPause').append($('settings'));$('setPause').hidden=false;show('pause')}
 function resume(){W.state='play';show('hud');lock()}
 function toMenu(){if(W.net)leaveNet();W.mode='disguise';clearAgents();spawnCrowd(40);ring.visible=false;W.state='menu';W.role='h';try{document.exitPointerLock()}catch(e){}show('home');tab('play')}
 function show(id){for(const s of['title','home','lobby','hud','pause','end'])$(s).hidden=!(s===id||(s==='hud'&&(id==='pause'||id==='end')));if(id!=='hud')$('blind').hidden=true}
@@ -1664,21 +1681,32 @@ function tab(t){for(const b of $('tabs').querySelectorAll('button'))b.classList.
   if(t==='settings')$('t-settings').append($('settings'))}
 for(const b of $('tabs').querySelectorAll('button'))b.onclick=()=>tab(b.dataset.t);
 $('t-settings').append($('settings'));
-const SET=Object.assign({nick:'',sens:1,inv:false,fov:60,shadow:true,qual:1.5,map:true,vol:.8},(()=>{try{return JSON.parse(localStorage.getItem('disguise-set')||'{}')}catch(e){return{}}})());
+const SET=Object.assign({nick:'',sens:1,inv:false,fov:60,shadow:Q0.shadow,qual:'auto',map:true,vol:.8},SAVED0);if(typeof SET.qual!=='string'||!QP[SET.qual]&&SET.qual!=='auto')SET.qual='auto';
 if(!SET.nick)SET.nick='Joueur-'+(Math.random()*9000+1000|0);
-const SF=[['sNick','nick','text'],['sSens','sens','num'],['sInv','inv','bool'],['sFov','fov','num'],['sShadow','shadow','bool'],['sQual','qual','num'],['sMap','map','bool'],['sVol','vol','num']];
-function applySet(){camera.fov=+SET.fov;camera.updateProjectionMatrix();sun.castShadow=!!SET.shadow;renderer.setPixelRatio(Math.min(devicePixelRatio,+SET.qual));renderer.setSize(innerWidth,innerHeight);
+const SF=[['sNick','nick','text'],['sSens','sens','num'],['sInv','inv','bool'],['sFov','fov','num'],['sShadow','shadow','bool'],['sQual','qual','text'],['sMap','map','bool'],['sVol','vol','num']];
+function applySet(){camera.fov=+SET.fov;camera.updateProjectionMatrix();setQuality();
   $('map').style.display=SET.map?'':'none';if(MG)MG.gain.value=+SET.vol;$('meName').textContent=SET.nick;
   $('oSens').textContent=(+SET.sens).toFixed(1);$('oFov').textContent=SET.fov+'°';$('oVol').textContent=Math.round(SET.vol*100)+' %';
   try{localStorage.setItem('disguise-set',JSON.stringify(SET))}catch(e){}}
 for(const[id,k,t]of SF){const el=$(id);if(t==='bool')el.checked=!!SET[k];else el.value=SET[k];
-  el.addEventListener(t==='text'?'change':'input',()=>{SET[k]=t==='bool'?el.checked:t==='num'?+el.value:(el.value.trim().slice(0,16)||SET.nick);if(t==='text'){el.value=SET[k];W.nick=SET[k]}applySet()})}
+  el.addEventListener(t==='text'?'change':'input',()=>{if(k==='qual'){SET.qual=el.value;const q=QP[el.value==='auto'?TIER:el.value];SET.shadow=q.shadow;$('sShadow').checked=q.shadow;AQ.pr=q.pr;return applySet()}SET[k]=t==='bool'?el.checked:t==='num'?+el.value:(el.value.trim().slice(0,16)||SET.nick);if(t==='text'){el.value=SET[k];W.nick=SET[k]}applySet()})}
+// qualité appliquée : preset choisi, ou automatique (détection + résolution qui baisse si le jeu rame)
+let Q=Q0;const AQ={pr:Q0.pr,t:0,n:0,cool:0};
+function setQuality(){const key=SET.qual==='auto'?TIER:SET.qual;Q=QP[key]||QP.mid;if(SET.qual!=='auto')AQ.pr=Q.pr;
+  sun.castShadow=!!SET.shadow;const ms=Q.map;if(sun.shadow.mapSize.x!==ms){sun.shadow.mapSize.set(ms,ms);sun.shadow.map?.dispose();sun.shadow.map=null}
+  renderer.setPixelRatio(Math.min(devicePixelRatio,AQ.pr));renderer.setSize(innerWidth,innerHeight);
+  const aaNote=(Q===QP.high)!==(Q0===QP.high)?' L\'anticrénelage change au prochain lancement.':'';
+  $('qInfo').textContent=((SET.qual==='auto'?'Détecté pour ce PC : '+QP[TIER].label+(AQ.pr<QP[TIER].pr?' (résolution réduite pour rester fluide)':'')+'.':'')+aaNote).trim()}
+function autoQuality(dt){if(SET.qual!=='auto'||document.hidden)return;AQ.t+=dt;AQ.n++;if(AQ.cool>0)AQ.cool-=dt;if(AQ.t<2)return;
+  const fps=AQ.n/AQ.t;AQ.t=0;AQ.n=0;if(AQ.cool>0)return;const max=QP[TIER].pr;
+  if(fps<38){if(AQ.pr>.55){AQ.pr=Math.max(.55,AQ.pr-.15);AQ.cool=3;setQuality()}else if(SET.shadow){SET.shadow=false;$('sShadow').checked=false;AQ.cool=3;applySet()}}
+  else if(fps>57&&AQ.pr<Math.min(max,devicePixelRatio)){AQ.pr=Math.min(max,AQ.pr+.1);AQ.cool=6;setQuality()}}
 applySet();
 function leaveTitle(){if($('title').hidden)return;audio();show('home');tab('play')}
 $('startB').onclick=leaveTitle;addEventListener('keydown',e=>{if(!$('title').hidden&&!e.repeat)leaveTitle()});
 $('quitB').onclick=()=>askQuit($('quitB'));$('cNo').onclick=closeQuit;$('confirm').addEventListener('pointerdown',e=>{if(e.target===$('confirm'))closeQuit()});
 holdBtn($('cYes'),1000,()=>{$('confirm').hidden=true;$('cBox').classList.remove('shown');if(W.net)leaveNet();show('title');$('startB').focus()});
-$('pSet').onclick=()=>{$('setPause').append($('settings'));$('setPause').hidden=!$('setPause').hidden};
+$('pSet').onclick=()=>{$('setPause').append($('settings'));$('setPause').hidden=false;$('sQual').focus()};
 
 
 /* ---------- Micro-interactions de l'interface ---------- */
@@ -1758,7 +1786,7 @@ $('again').onclick=()=>{if(!W.net)start();else if(W.net.host){W.game=null;sendPr
 
 /* ---------- Boucle ---------- */
 let last=performance.now(),fr=0;
-function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;
+function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;autoQuality(dt);
   if(W.net)netTick(dt);
   const auth=!W.net||W.net.host,live=W.state==='play'||(W.net&&W.state==='pause'&&W.game);
   if(live&&W.player){W.time+=dt;
