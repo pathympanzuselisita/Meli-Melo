@@ -2260,6 +2260,11 @@ function busyHide(){if(--BUSY.n>0)return;BUSY.n=0;const b=$('busy');const wait=M
   BUSY.tk=setTimeout(()=>{clearInterval(BUSY.iv);$('bbar').style.width='100%';BUSY.tk=setTimeout(()=>{b.classList.add('done');BUSY.tk=setTimeout(()=>{b.hidden=true;b.classList.remove('done')},460)},300)},wait)}
 // laisse l'écran s'afficher avant le travail lourd (construction de la carte)
 const busyFrame=f=>requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(f,30)));
+// transition en bandes de couleur (comme entre l'écran d'accueil et le menu) : on change d'écran pendant que les bandes le couvrent
+let WIPE_T=[];
+function wipeRun(f){if(matchMedia('(prefers-reduced-motion: reduce)').matches){f();return}
+  WIPE_T.forEach(clearTimeout);const w=$('wipe');w.classList.remove('on');void w.offsetWidth;w.classList.add('on');
+  WIPE_T=[setTimeout(f,470),setTimeout(()=>w.classList.remove('on'),1150)]}
 function busyRun(txt,f){busyShow(txt);busyFrame(()=>{try{f()}finally{busyHide()}})}
 function toMenu(){if(W.net)leaveNet();W.mode='disguise';clearAgents();setMap('city');spawnCrowd(40);ring.visible=false;W.state='menu';W.role='h';try{document.exitPointerLock()}catch(e){}show('home');tab('play')}
 function show(id){for(const s of['title','home','lobby','hud','pause','end'])$(s).hidden=!(s===id||(s==='hud'&&(id==='pause'||id==='end')));if(id!=='hud')$('blind').hidden=true}
@@ -2383,7 +2388,7 @@ function showInvite(from,code,md){const box=$('invites');if(box.children.length>
 function openLobby(){show('lobby');W.state='lobby';setTimeout(()=>{hubPub();renderLobbyFriends()},0);W.lobbyT=performance.now();for(const id of['listH','listC'])$(id).dataset.k='';requestAnimationFrame(()=>movePill($('lmodes')))}
 async function joinGame(code,host){
   if(!/^[A-Z]{4}$/i.test((code||'').replace(/[^A-Za-z]/g,'')))return joinGame0(code,host);
-  busyShow(host?'Création de la partie…':'Connexion à la partie…');try{return await joinGame0(code,host)}finally{busyHide()}}
+  return joinGame0(code,host)}
 async function joinGame0(code,host){
   const nick=(SET.nick||'Joueur').slice(0,16);
   code=(code||'').toUpperCase().replace(/[^A-Z]/g,'');if(code.length!==4){lmsg('Le code fait 4 lettres');return}
@@ -2392,7 +2397,7 @@ async function joinGame0(code,host){
   W.net={nr,code,host,me:null,gid:null,acc:1,last:{},lastN:{},lastT:{},lastEv:0,lastKn:{},lastCk:{},lastGv:{},lastGp:{},lastMev:0,sawHost:host,myIndex:0};W.nick=nick;W.netRole='h';W.shotK=0;W.myShot=null;
   if(!host){const t0=Date.now();while(Date.now()-t0<4000&&!nr.peers().some(p=>p.presence?.host===1))await new Promise(r=>setTimeout(r,250));
     if(!nr.peers().some(p=>p.presence?.host===1)){await nr.leave().catch(()=>{});W.net=null;lmsg('Aucune partie ouverte avec ce code');return}}
-  lmsg('');$('codeV').textContent=code;setRole('h');openLobby();sendPresence();
+  lmsg('');$('codeV').textContent=code;setRole('h');wipeRun(openLobby);sendPresence();
 }
 function leaveNet(){const N=W.net;if(!N)return;vcStop();W.net=null;N.nr.presence({p:null,g:null,host:null}).catch(()=>{});N.nr.leave().catch(()=>{})}
 function setRole(r){W.netRole=r;$('joinH').disabled=r==='h';$('joinC').disabled=r==='c';if(W.net)sendPresence()}
@@ -2532,7 +2537,7 @@ $('joinH').onclick=()=>setRole('h');$('joinC').onclick=()=>setRole('c');
 $('launch').onclick=()=>{const m=W.selMode,mp=mapFor(m,W.selMap);busyRun(`Lancement : ${MODES[m]?.name||''} · ${MAP_INFO[mp]?.name||''}`,hostStart)};
 for(const b of $('lmodes').querySelectorAll('button'))b.onclick=()=>{W.selMode=b.dataset.m;lobbyMode();sendPresence()};
 for(const b of document.querySelectorAll('.mcard[data-m]'))b.onclick=()=>{W.selMode=b.dataset.m;for(const c of document.querySelectorAll('.mcard[data-m]')){c.classList.toggle('on',c===b);c.setAttribute('aria-pressed',c===b)}};
-holdBtn($('lback'),900,()=>busyRun('Retour au menu…',toMenu));
+holdBtn($('lback'),900,()=>wipeRun(toMenu));
 
 /* ---------- Menu principal, paramètres, écran titre ---------- */
 function tab(t){for(const b of $('tabs').querySelectorAll('button'))b.classList.toggle('on',b.dataset.t===t);requestAnimationFrame(()=>movePill($('tabs')));for(const k of['play','friends','settings'])$('t-'+k).hidden=k!==t;
@@ -2706,7 +2711,7 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==
   if(code==='Escape'||code==='KeyP')pause()});
 addEventListener('keyup',e=>{keys[kv(e.code)]=false;keys[e.code]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
-$('resume').onclick=resume;holdBtn($('quit'),900,()=>busyRun('Retour au menu…',toMenu));$('menuB').onclick=()=>busyRun('Retour au menu…',toMenu);
+$('resume').onclick=resume;holdBtn($('quit'),900,()=>wipeRun(toMenu));$('menuB').onclick=()=>wipeRun(toMenu);
 $('again').onclick=()=>{if(!W.net)start();else if(W.net.host){W.game=null;sendPresence();backToLobby()}};
 
 /* ---------- Boucle ---------- */
