@@ -1898,7 +1898,7 @@ $('t-settings').append($('settings'));
 const SET=Object.assign({nick:'',vvol:1,sens:1,inv:false,fov:60,shadow:Q0.shadow,qual:'auto',map:true,vol:.8},SAVED0);if(typeof SET.qual!=='string'||!QP[SET.qual]&&SET.qual!=='auto')SET.qual='auto';
 if(!SET.nick)SET.nick='Joueur-'+(Math.random()*9000+1000|0);
 /* Launcher PGU (Play Games Universe) : il ouvre le jeu avec #pseudo=…&amis=… dans l'adresse */
-const PGU_URL='https://pathysgaminguniverse.netlify.app';
+const PGU_URL='https://playgamesuniverse.netlify.app';
 (()=>{const h=new URLSearchParams(location.hash.slice(1)),n=(h.get('pseudo')||'').trim().slice(0,16);if(!n)return;
   SET.nick=n;SET.pgu=n;SET.pguFr=(h.get('amis')||'').split(',').map(x=>x.trim().slice(0,16)).filter(Boolean).slice(0,100);
   try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}})();
