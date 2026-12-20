@@ -480,7 +480,7 @@ kbd{align-self:start;background:color-mix(in srgb,var(--sc,var(--vio)) 30%,trans
     <div class="lvc" id="lvc" hidden><button class="btn" id="vcB" type="button">🎙️ Activer le micro</button><span id="vcN">Chat vocal de proximité : plus tu es près d'un joueur, plus tu l'entends. Mets un casque pour éviter l'écho.</span><i id="vcL"></i></div>
     <div class="lfoot"><button class="cta" id="launch">Lancer la partie</button><span id="wait" class="note">En attente de l'hôte…</span></div>
     <div class="lfr" id="lfr" hidden><b>Inviter des amis PGU</b><div id="lfrList"></div></div>
-    <p class="note" id="lnote">Donne le code à tes amis. Sans chasseur humain, 3 chasseurs ordinateur traquent les cachés.</p>
+    <p class="note" id="lnote">Donne le code à tes amis. Il faut au moins un caché et un chasseur pour lancer la partie.</p>
   </div>
 </section>
 
@@ -1758,9 +1758,9 @@ function renderLobby(peers){
       if(skel)for(let k=0;k<slots;k++){const li=document.createElement('li');li.className='skel';li.innerHTML=`<i style="--w:${[46,34,52,28][k%4]}%"></i>`;el.append(li)}
       else{rows.forEach(([id,nm,st,me],k)=>{const li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('span');li.className=(me?'me ':'')+(wasSkel||!prev.has(id)?'in':'');li.style.setProperty('--i',k);
           a.textContent=nm;b.textContent=st;li.append(a,b);el.append(li)});
-        for(let k=rows.length;k<slots;k++){const li=document.createElement('li');li.className='slot'+(wasSkel?' in':'');li.style.setProperty('--i',k);li.textContent=!mur&&W.selMode!=='prop'&&r==='c'&&!list.some(p=>p.presence.r==='c')&&k===0?'Chasseurs ordinateur si personne':'Place libre';el.append(li)}}}
+        for(let k=rows.length;k<slots;k++){const li=document.createElement('li');li.className='slot'+(wasSkel?' in':'');li.style.setProperty('--i',k);li.textContent='Place libre';el.append(li)}}}
     $(cnt).textContent=skel?'Connexion…':team.length+(team.length>1?' joueurs':' joueur')}
-  const nC=list.filter(p=>p.presence.r==='c').length,nH=list.length-nC,why=mur?(list.length<3?`Il faut au moins 3 joueurs pour Murder (${list.length}/3)`:''):W.selMode==='prop'?(!nC?'Il faut au moins un chasseur':!nH?'Il faut au moins un caché':''):'';
+  const nC=list.filter(p=>p.presence.r==='c').length,nH=list.length-nC,why=mur?(list.length<3?`Il faut au moins 3 joueurs pour Murder (${list.length}/3)`:''):(!nC?'Il faut au moins un chasseur':!nH?'Il faut au moins un caché':''); // Disguise et Prop Hunt : au moins un caché et un chasseur
   $('launch').hidden=!N.host;$('launch').disabled=skel||!!why;$('wait').hidden=N.host&&!why;$('wait').textContent=N.host?why:'En attente de l\'hôte…';
 }
 function sendPresence(){
@@ -1790,7 +1790,7 @@ function hostStart(){
   secReset();N.gid=W.game.id;N.last={};N.lastN={};N.lastT={};N.lastKn={};N.lastCk={};N.lastGv={};N.lastGp={};W.shotK=0;W.myShot=null;
   if(W.mode==='murder')murderSetup(peers);
   else if(W.mode==='prop'){spawnWorldProps(W.game.seed)} // Prop Hunt : uniquement des joueurs
-  else{spawnCrowd(CFG.npc);if(!humanHunters)spawnAIHunters(CFG.hunters)}
+  else{spawnCrowd(CFG.npc)} // Disguise : les passants restent, les chasseurs sont des joueurs
   N.myIndex=peers.filter(p=>p.presence.r==='c').findIndex(p=>p.sameTab);
   spawnLocal(W.mode==='murder'?'x':W.netRole);show('hud');W.state='play';audio();lock();sendPresence();
 }
@@ -1860,7 +1860,7 @@ function syncRemotes(peers){
   for(const[k,a]of W.remotes)if(!seen.has(k)){scene.remove(a.mesh);if(a.label)scene.remove(a.label);if(a.mlabel)scene.remove(a.mlabel);if(W.mode==='murder'&&N.host&&W.mrec[k])W.mrec[k].alive=0;W.remotes.delete(k);W.agents=W.agents.filter(x=>x!==a);W.hiders=W.hiders.filter(x=>x!==a)}
 }
 function lobbyMode(){const m=W.selMode,N=W.net;$('lmodeV').textContent=MODES[m].name;$('lmodeI').src='logos/'+m+'.webp';$('lmodes').hidden=!N?.host;for(const b of $('lmodes').querySelectorAll('button'))b.classList.toggle('on',b.dataset.m===m);movePill($('lmodes'));
-  $('lnote').textContent=m==='murder'?'Rôles tirés au sort : un meurtrier, un innocent armé, les autres innocents. 5 indices sont cachés sur la carte : réunis-les (ou échange-les en visant un joueur avec '+K('use')+') pour obtenir un pistolet. Au moins 3 joueurs.':m==='prop'?'Donne le code à tes amis. Il faut au moins un caché et un chasseur : pas de joueur ordinateur dans ce mode.':'Donne le code à tes amis. Sans chasseur humain, 3 chasseurs ordinateur traquent les cachés.'
+  $('lnote').textContent=m==='murder'?'Rôles tirés au sort : un meurtrier, un innocent armé, les autres innocents. 5 indices sont cachés sur la carte : réunis-les (ou échange-les en visant un joueur avec '+K('use')+') pour obtenir un pistolet. Au moins 3 joueurs.':m==='prop'?'Donne le code à tes amis. Il faut au moins un caché et un chasseur : pas de joueur ordinateur dans ce mode.':'Donne le code à tes amis. Il faut au moins un caché et un chasseur pour lancer la partie.'
 }
 function puppetStep(a,dt){
   if(!a.alive){deadAnim(a,dt);if(a.label)a.label.visible=false;return}
