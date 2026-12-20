@@ -1,0 +1,10 @@
+{
+  "name": "meli-melo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Méli-Mélo : jeu multijoueur en ligne à plusieurs modes (Disguise, Prop Hunt, Murder).",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" },
+  "dependencies": { "ws": "^8.18.0" }
+}
