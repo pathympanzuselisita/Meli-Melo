@@ -2099,7 +2099,7 @@ let MUS=null;
 function music(){if(!MUS){MUS=new Audio('audio/theme.mp3');MUS.loop=true;MUS.volume=0;MUS.preload='auto'}musicTick()}
 function musicTick(){if(!MUS)return;const want=(W.state==='play'||W.state==='pause')?0:+SET.mvol*+SET.vol;
   const v=MUS.volume+clamp(want-MUS.volume,-.02,.02);MUS.volume=clamp(v,0,1);
-  if(want>0&&MUS.paused)MUS.play().catch(()=>{});else if(want===0&&MUS.volume<.005&&!MUS.paused)MUS.pause()}
+  if(want>0&&MUS.paused&&!MUS.busy){MUS.busy=true;MUS.play().then(()=>MUS.busy=false,()=>setTimeout(()=>MUS.busy=false,1500))}else if(want===0&&MUS.volume<.005&&!MUS.paused)MUS.pause()}
 setInterval(musicTick,50);
 function noiseBuf(len,pow){const n=AC.sampleRate*len|0,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,pow);return b}
 // portée des bruits : fort tout près, de plus en plus faible et étouffé avec la distance, inaudible au-delà de HEAR mètres
@@ -2592,6 +2592,10 @@ function leaveTitle(){if($('title').hidden||leaving)return;leaving=true;audio();
   setTimeout(()=>{show('home');tab('play');const h=$('home');h.classList.remove('enter');void h.offsetWidth;h.classList.add('enter');
     $('tLogo').classList.remove('go');$('startB').classList.remove('boom')},760);
   setTimeout(()=>{$('wipe').classList.remove('on');$('home').classList.remove('enter');leaving=false},1700)}
+// la musique démarre dès le chargement et l'écran « Appuyer pour commencer » ; si le navigateur bloque le son
+// avant toute action, elle démarre au premier clic, toucher ou touche
+music();
+for(const ev of['pointerdown','keydown','touchstart'])addEventListener(ev,()=>{if(MUS){MUS.busy=false;musicTick()}},{capture:true,passive:true});
 $('startB').onclick=leaveTitle;addEventListener('keydown',e=>{if(!$('title').hidden&&!e.repeat)leaveTitle()});
 $('quitB').onclick=()=>askQuit($('quitB'));$('cNo').onclick=closeQuit;$('confirm').addEventListener('pointerdown',e=>{if(e.target===$('confirm'))closeQuit()});
 holdBtn($('cYes'),1000,()=>{$('confirm').hidden=true;$('cBox').classList.remove('shown');if(W.net)leaveNet();show('title');$('startB').focus()});
