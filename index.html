@@ -305,6 +305,21 @@ kbd{align-self:start;background:color-mix(in srgb,var(--sc,var(--vio)) 30%,trans
 .eband h2{text-shadow:4px 4px 0 rgba(0,0,0,.25)}
 .endbox{background:#1a1038}
 @media(prefers-reduced-motion:reduce){.press{animation:none}.mcard{transition:none}}
+
+/* logos des modes */
+.mcard[data-m=disguise],.lmode:has(.on[data-m=disguise]){--mc:#b04dff;--mc2:#ff3dbb}
+.mcard[data-m=prop],.lmode:has(.on[data-m=prop]){--mc:#22d8e6;--mc2:#2f8cff}
+.mcard[data-m=murder],.lmode:has(.on[data-m=murder]){--mc:#ff3d4a;--mc2:#ff8a1f}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.mcard{min-height:310px;justify-content:flex-start;align-items:center;text-align:center;padding-top:34px}
+.mcard small{margin-top:auto;text-align:center}
+.mcard:before,.mcard.on:before,.mcard[data-m].on:before{display:none}
+.mlogo{width:min(150px,70%);height:auto;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 10px 14px rgba(0,0,0,.45)) saturate(.8);transition:transform .3s cubic-bezier(.3,1.6,.5,1),filter .25s}
+.mcard:not(.off):hover .mlogo{transform:rotate(-5deg) scale(1.06)}
+.mcard.on .mlogo{transform:scale(1.1);filter:drop-shadow(0 12px 18px rgba(0,0,0,.5)) saturate(1.1)}
+.mcard.on:hover .mlogo{transform:rotate(-5deg) scale(1.14)}
+.lmlogo{width:52px;height:52px;object-fit:contain;filter:drop-shadow(0 4px 6px rgba(0,0,0,.45));animation:pop .35s ease}
+@media(prefers-reduced-motion:reduce){.mlogo,.lmlogo{transition:none;animation:none}}
 </style>
 </head>
 <body>
@@ -328,15 +343,15 @@ kbd{align-self:start;background:color-mix(in srgb,var(--sc,var(--vio)) 30%,trans
   <div class="tab" id="t-play">
     <h2>Choisis un mode</h2>
     <div class="modes">
-      <button class="mcard on" data-m="disguise" aria-pressed="true"><span class="mtag">Mode 1</span><b>Disguise</b><small>Les cachés copient l'apparence des passants. Les chasseurs doivent les démasquer sans tirer sur les innocents.</small></button>
-      <button class="mcard" data-m="prop" aria-pressed="false"><span class="mtag">Mode 2</span><b>Prop Hunt</b><small>Les cachés se transforment en objets du décor. Chaque tir sur un faux objet coûte de la vie aux chasseurs.</small></button>
-      <button class="mcard" data-m="murder" aria-pressed="false"><span class="mtag">Mode 3</span><b>Murder</b><small>La nuit, un meurtrier se cache parmi les innocents. Un seul innocent est armé, les autres ramassent des indices.</small></button>
+      <button class="mcard on" data-m="disguise" aria-pressed="true"><span class="mtag">Mode 1</span><img class="mlogo" src="logos/disguise.webp" alt="" width="150" height="150"><b class="sr">Disguise</b><small>Les cachés copient l'apparence des passants. Les chasseurs doivent les démasquer sans tirer sur les innocents.</small></button>
+      <button class="mcard" data-m="prop" aria-pressed="false"><span class="mtag">Mode 2</span><img class="mlogo" src="logos/prop.webp" alt="" width="150" height="150"><b class="sr">Prop Hunt</b><small>Les cachés se transforment en objets du décor. Chaque tir sur un faux objet coûte de la vie aux chasseurs.</small></button>
+      <button class="mcard" data-m="murder" aria-pressed="false"><span class="mtag">Mode 3</span><img class="mlogo" src="logos/murder.webp" alt="" width="150" height="150"><b class="sr">Murder</b><small>La nuit, un meurtrier se cache parmi les innocents. Un seul innocent est armé, les autres ramassent des indices.</small></button>
     </div>
     <div class="playbar">
       <button class="cta btnskel" id="create" disabled>Créer une partie</button>
       <div class="join"><input class="btnskel" id="code" maxlength="4" placeholder="CODE" autocomplete="off" aria-label="Code de la partie"><button class="btn btnskel" id="joinB" disabled>Rejoindre</button></div>
     </div>
-    <p class="note" id="onote">Recherche du mode en ligne…</p>
+    <p class="note" id="onote" hidden></p>
     <p class="note err" id="lmsg" role="status"></p>
   </div>
   <div class="tab" id="t-friends" hidden>
@@ -345,7 +360,7 @@ kbd{align-self:start;background:color-mix(in srgb,var(--sc,var(--vio)) 30%,trans
     <ul class="flist" aria-label="Emplacements d'amis, en attente du launcher"><li><b></b><i style="--w:28%"></i><span>En attente</span></li><li><b></b><i style="--w:40%"></i><span>En attente</span></li><li><b></b><i style="--w:22%"></i><span>En attente</span></li></ul>
   </div>
   <div class="tab" id="t-settings" hidden></div>
-  <footer class="bot"><button class="btn ghost" id="quitB">Quitter le jeu</button><p class="credit">Personnages : Microsoft Rocketbox (MIT)</p></footer>
+  <footer class="bot"><button class="btn ghost" id="quitB">Quitter le jeu</button></footer>
 </section>
 
 <div id="settings">
@@ -383,7 +398,7 @@ kbd{align-self:start;background:color-mix(in srgb,var(--sc,var(--vio)) 30%,trans
     <button class="btn ghost hold" id="lback">Quitter le salon<small>Maintiens pour confirmer</small></button>
   </header>
   <div class="tab">
-    <div class="lmode"><span>Mode de jeu</span><b id="lmodeV">Disguise</b><div class="seg pillbar" id="lmodes"><button class="btn" data-m="disguise">Disguise</button><button class="btn" data-m="prop">Prop Hunt</button><button class="btn" data-m="murder">Murder</button></div></div>
+    <div class="lmode"><span>Mode de jeu</span><img id="lmodeI" class="lmlogo" src="logos/disguise.webp" alt="" width="52" height="52"><b id="lmodeV">Disguise</b><div class="seg pillbar" id="lmodes"><button class="btn" data-m="disguise">Disguise</button><button class="btn" data-m="prop">Prop Hunt</button><button class="btn" data-m="murder">Murder</button></div></div>
     <div class="teams">
       <div class="team th"><div class="thead"><b id="thH">Cachés</b><small id="nH">0 joueur</small></div><ul id="listH"></ul><button class="btn" id="joinH">Rejoindre les cachés</button></div>
       <div class="team tc" id="teamC"><div class="thead"><b>Chasseurs</b><small id="nC">0 joueur</small></div><ul id="listC"></ul><button class="btn" id="joinC">Rejoindre les chasseurs</button></div>
@@ -1500,7 +1515,7 @@ const SELF_HOST=!window.claude?.use&&!/[?&]mock/.test(location.search)&&location
 (async()=>{let r=null;
   try{if(/[?&]mock/.test(location.search))r=mockRoom();else if(window.claude?.use)r=await window.claude.use('room');else if(SELF_HOST)r=wsRoom()}catch(e){r=null}
   NET.room=r;for(const id of['create','joinB','code']){$(id).classList.remove('btnskel');if(r)$(id).classList.add('handoff')}$('create').disabled=$('joinB').disabled=!r;$('netDot').classList.toggle('on',!!r);
-  $('onote').textContent=r?'Crée une partie et donne le code à tes amis, ou entre le code d\'une partie. Seul, tu affronteras 3 chasseurs ordinateur.':'Le jeu en ligne fonctionne dans claude.ai, pour les personnes connectées qui ont accès au jeu.'})();
+  $('onote').hidden=!!r;if(!r)$('onote').textContent='Le jeu en ligne est indisponible pour le moment. Réessaie dans un instant.'})();
 const lmsg=t=>$('lmsg').textContent=t;
 function openLobby(){show('lobby');W.state='lobby';W.lobbyT=performance.now();for(const id of['listH','listC'])$(id).dataset.k='';requestAnimationFrame(()=>movePill($('lmodes')))}
 async function joinGame(code,host){
@@ -1626,7 +1641,7 @@ function syncRemotes(peers){
       if(N.host&&pr.gp&&pr.gp.k>(N.lastGp[pe.peer]||0)){N.lastGp[pe.peer]=pr.gp.k;pickGun(a)}}}
   for(const[k,a]of W.remotes)if(!seen.has(k)){scene.remove(a.mesh);if(a.label)scene.remove(a.label);if(a.mlabel)scene.remove(a.mlabel);if(W.mode==='murder'&&N.host&&W.mrec[k])W.mrec[k].alive=0;W.remotes.delete(k);W.agents=W.agents.filter(x=>x!==a);W.hiders=W.hiders.filter(x=>x!==a)}
 }
-function lobbyMode(){const m=W.selMode,N=W.net;$('lmodeV').textContent=MODES[m].name;$('lmodes').hidden=!N?.host;for(const b of $('lmodes').querySelectorAll('button'))b.classList.toggle('on',b.dataset.m===m);movePill($('lmodes'));
+function lobbyMode(){const m=W.selMode,N=W.net;$('lmodeV').textContent=MODES[m].name;$('lmodeI').src='logos/'+m+'.webp';$('lmodes').hidden=!N?.host;for(const b of $('lmodes').querySelectorAll('button'))b.classList.toggle('on',b.dataset.m===m);movePill($('lmodes'));
   $('lnote').textContent=m==='murder'?'Les rôles sont tirés au sort au lancement : un meurtrier, un innocent armé, les autres innocents. Les places vides sont prises par des personnages ordinateur.':m==='prop'?'Donne le code à tes amis. Sans chasseur humain, 3 chasseurs ordinateur. Sans caché humain, 4 objets ordinateur se cachent sur la carte.':'Donne le code à tes amis. Sans chasseur humain, 3 chasseurs ordinateur traquent les cachés.'
 }
 function puppetStep(a,dt){

@@ -6,7 +6,7 @@ const { WebSocketServer } = require('ws');
 
 const PORT = process.env.PORT || 10000;
 const ROOT = __dirname;
-const TYPES = { '.html': 'text/html; charset=utf-8', '.glb': 'model/gltf-binary', '.json': 'application/json', '.txt': 'text/plain; charset=utf-8', '.png': 'image/png', '.ico': 'image/x-icon' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.glb': 'model/gltf-binary', '.json': 'application/json', '.txt': 'text/plain; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp', '.ico': 'image/x-icon' };
 const PUBLIC = new Set(['index.html']); // fichiers servis à la racine ; le dossier avatars/ est servi en entier
 
 const server = http.createServer((req, res) => {
@@ -14,7 +14,7 @@ const server = http.createServer((req, res) => {
   if (p === '/healthz') { res.writeHead(200); return res.end('ok'); }
   if (p === '/') p = '/index.html';
   const rel = p.slice(1);
-  const ok = PUBLIC.has(rel) || (/^avatars\/[\w.-]+$/.test(rel));
+  const ok = PUBLIC.has(rel) || (/^(avatars|logos)\/[\w.-]+$/.test(rel));
   const file = path.join(ROOT, rel);
   if (!ok || !file.startsWith(ROOT)) { res.writeHead(404); return res.end('Introuvable'); }
   fs.stat(file, (err, st) => {
@@ -22,7 +22,7 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, {
       'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream',
       'Content-Length': st.size,
-      'Cache-Control': rel.startsWith('avatars/') ? 'public, max-age=604800' : 'no-cache',
+      'Cache-Control': /^(avatars|logos)\//.test(rel) ? 'public, max-age=604800' : 'no-cache',
     });
     fs.createReadStream(file).pipe(res);
   });
