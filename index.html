@@ -341,6 +341,19 @@ kbd{align-self:start;background:color-mix(in srgb,var(--sc,var(--vio)) 30%,trans
 .pgu-head{display:flex;align-items:baseline;gap:12px;margin:0 0 6px}.pgu-head span{font:600 13px Barlow,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--cyan)}.pgu-head b{font:700 26px 'Barlow Condensed',sans-serif}
 .flist.pgu li{border-style:solid;color:#fff}.flist.pgu b{animation:none;display:grid;place-items:center;font:700 18px 'Barlow Condensed',sans-serif;background:hsl(var(--h) 80% 58%);color:#1a0f33;border-radius:50%}.flist.pgu strong{font:600 17px Barlow,sans-serif}.flist.pgu li>span{color:var(--lime)}
 .pgu-note{color:#cfc8ee;margin:14px 0}.pgu-go{display:inline-flex;align-items:center;text-decoration:none;margin-top:12px}
+.keys kbd.kb{padding:0;border:0;background:none}.kbtn{min-width:64px;padding:5px 10px;font:700 15px 'Barlow Condensed',sans-serif;letter-spacing:.04em;color:#fff;background:rgba(255,255,255,.08);border:1px solid var(--line);border-bottom:3px solid var(--vio);cursor:pointer;transition:transform .12s,background .12s}
+.kbtn:hover{background:rgba(255,255,255,.16)}.kbtn:active{transform:translateY(1px)}.kbtn.wait{background:var(--yel);color:#1a0f33;border-bottom-color:var(--pink);animation:kpulse .8s ease-in-out infinite}
+@keyframes kpulse{50%{transform:scale(1.06)}}.keys.kfix{margin-top:10px;opacity:.8}#kbList{align-items:center}#kbReset{margin-top:12px}
+#invites{position:fixed;right:16px;top:86px;z-index:30;display:grid;gap:10px;width:min(360px,calc(100vw - 32px))}
+.inv{background:linear-gradient(135deg,rgba(43,20,96,.97),rgba(26,12,60,.97));border:1px solid rgba(255,255,255,.14);border-left:5px solid var(--pink);padding:14px 16px;box-shadow:0 12px 30px rgba(0,0,0,.45);animation:invin .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes invin{0%{opacity:0;transform:translateX(40px) scale(.95)}100%{opacity:1;transform:none}}
+.inv p{margin:0 0 10px;font:500 15px Barlow,sans-serif;color:#e9e4ff}.inv p b{color:#fff}.inv .ib{display:flex;gap:8px}.inv .btn{padding:8px 14px;font-size:16px}
+.inv .go{background:var(--yel);color:#1a0f33;border-color:var(--yel)}
+.lfr{margin:16px 0 0;max-width:820px}.lfr>b{display:block;font:600 13px Barlow,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--cyan);margin-bottom:8px}
+#lfrList{display:flex;flex-wrap:wrap;gap:8px}.fchip{display:inline-flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;background:rgba(255,255,255,.06);border:1px solid var(--line);font:600 15px Barlow,sans-serif}
+.fchip i{width:8px;height:8px;border-radius:50%;background:#6b6880}.fchip i.on{background:var(--lime);box-shadow:0 0 8px var(--lime)}
+.fbtn{padding:5px 12px;font:700 14px 'Barlow Condensed',sans-serif;letter-spacing:.06em;text-transform:uppercase;background:var(--pink);color:#fff;border:0;cursor:pointer}.fbtn:disabled{background:rgba(255,255,255,.12);color:#9f9ab8;cursor:default}
+.flist.pgu li>span.on{color:var(--lime)}.flist.pgu li>span.off{color:#8a85a3}.flist.pgu .fbtn{margin-left:12px}
 #home{overflow:hidden;background:radial-gradient(80% 80% at 50% 40%,#2a1660,#120a2a 70%)}#home>:not(.blobs){position:relative}
 #title{overflow:hidden;background:radial-gradient(80% 80% at 50% 40%,#2a1660,#120a2a 70%)}#title>h1,#title>button{position:relative}
 #loading{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:16px;overflow:hidden;
@@ -385,6 +398,7 @@ kbd{align-self:start;background:color-mix(in srgb,var(--sc,var(--vio)) 30%,trans
 </div>
 <div id="wipe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
 
+<div id="invites" aria-live="polite"></div>
 <section id="title" class="scr" hidden>
   <div class="blobs" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   <h1><img class="clogo idle" id="tLogo" src="logos/meli-melo-logo.png" alt="Méli-Mélo" width="1153" height="304"></h1>
@@ -438,14 +452,10 @@ kbd{align-self:start;background:color-mix(in srgb,var(--sc,var(--vio)) 30%,trans
     <section><h3>Audio</h3>
       <label class="row">Volume général<input type="range" id="sVol" min="0" max="1" step="0.05"><output id="oVol"></output></label></section>
     <section><h3>Touches</h3>
-      <div class="keys">
-        <kbd>ZQSD / WASD</kbd><span>Se déplacer</span><kbd>Maj</kbd><span>Courir (suspect sauf pendant une panique)</span>
-        <kbd>X</kbd><span>Caché : copier l'apparence du passant visé</span><kbd>R</kbd><span>Caché : lancer un bruit pour distraire (3 par partie)</span>
-        <kbd>C</kbd><span>Caché : s'asseoir sur une place libre</span><kbd>E · F · T</kbd><span>Caché : téléphone, coucou, parler</span>
-        <kbd>E</kbd><span>Prop Hunt, caché : devenir l'objet visé</span><kbd>F · R · V</kbd><span>Prop Hunt, caché : provoquer, tourner l'objet, bloquer l'orientation</span><kbd>G</kbd><span>Prop Hunt, caché : figer l'objet sur place (la caméra reste libre)</span>
-        <kbd>F · Clic</kbd><span>Murder, meurtrier : sortir le couteau, poignarder</span><kbd>E · Clic</kbd><span>Murder, innocent : ramasser un indice ou le pistolet, tirer</span>
-        <kbd>Clic</kbd><span>Chasseur : tirer</span><kbd>Échap</kbd><span>Pause</span>
-      </div></section>
+      <p class="qinfo">Clique sur une touche, puis appuie sur la nouvelle. Échap annule.</p>
+      <div class="keys" id="kbList"></div>
+      <div class="keys kfix"><kbd>Clic</kbd><span>Tirer, poignarder</span><kbd>Souris</kbd><span>Regarder, viser</span><kbd>Échap</kbd><span>Pause (toujours active)</span></div>
+      <button class="btn ghost" id="kbReset" type="button">Touches par défaut</button></section>
     <section><h3>À propos</h3><p class="about">Personnages et animations : Microsoft Rocketbox, licence MIT.</p></section>
   </div>
 </div>
@@ -463,6 +473,7 @@ kbd{align-self:start;background:color-mix(in srgb,var(--sc,var(--vio)) 30%,trans
       <div class="team tc" id="teamC"><div class="thead"><b>Chasseurs</b><small id="nC">0 joueur</small></div><ul id="listC"></ul><button class="btn" id="joinC">Rejoindre les chasseurs</button></div>
     </div>
     <div class="lfoot"><button class="cta" id="launch">Lancer la partie</button><span id="wait" class="note">En attente de l'hôte…</span></div>
+    <div class="lfr" id="lfr" hidden><b>Inviter des amis PGU</b><div id="lfrList"></div></div>
     <p class="note" id="lnote">Donne le code à tes amis. Sans chasseur humain, 3 chasseurs ordinateur traquent les cachés.</p>
   </div>
 </section>
@@ -544,6 +555,19 @@ function detectTier(){let gpu='';try{const c=document.createElement('canvas').ge
   if(/intel|uhd|iris|radeon\(tm\) graphics|vega/i.test(gpu)||cores<=4||mem<=4||big>3500)return'mid';
   return'high'}
 const SAVED0=(()=>{try{return JSON.parse(localStorage.getItem('disguise-set')||'{}')}catch(e){return{}}})();
+/* Touches modifiables : action -> touche physique (e.code). Les gestionnaires lisent la touche « par défaut » de l'action. */
+const KB_DEF={up:'KeyW',down:'KeyS',left:'KeyA',right:'KeyD',run:'ShiftLeft',jump:'Space',use:'KeyE',gest:'KeyF',copy:'KeyX',noise:'KeyR',sit:'KeyC',talk:'KeyT',orient:'KeyV',freeze:'KeyG',pause:'KeyP'};
+const KB_NAMES={up:'Avancer',down:'Reculer',left:'Aller à gauche',right:'Aller à droite',run:'Courir',jump:'Sauter',use:'Interagir : téléphone, devenir l\'objet, ramasser',gest:'Geste : coucou, provoquer, sortir le couteau',copy:'Disguise : copier l\'apparence',noise:'Disguise : bruit · Prop Hunt : tourner l\'objet',sit:'Disguise : s\'asseoir',talk:'Disguise : parler',orient:'Prop Hunt : bloquer l\'orientation',freeze:'Prop Hunt : figer l\'objet',pause:'Pause'};
+const KB=Object.assign({},KB_DEF);for(const[a,c]of Object.entries(SAVED0.kb||{}))if(a in KB_DEF&&typeof c==='string'&&c.length<24)KB[a]=c;
+let KB_REV={},KB_LAY=null;
+function kbRebuild(){KB_REV={};for(const a in KB)KB_REV[KB[a]]=KB_DEF[a];for(const a in KB_DEF)if(!(KB_DEF[a]in KB_REV))KB_REV[KB_DEF[a]]='-'}
+kbRebuild();
+const kv=c=>KB_REV[c]||c;
+const AZ=!navigator.keyboard?.getLayoutMap&&/^fr-(FR|BE|LU|MC)|^fr$/i.test(navigator.language||'')?{KeyQ:'A',KeyW:'Z',KeyA:'Q',KeyZ:'W',KeyM:',',Semicolon:'M'}:{};
+const KL=c=>{const l=KB_LAY?.get?.(c);if(l&&l.trim())return l.toUpperCase();if(AZ[c])return AZ[c];return{Space:'Espace',ShiftLeft:'Maj',ShiftRight:'Maj droite',ControlLeft:'Ctrl',ControlRight:'Ctrl droite',AltLeft:'Alt',AltRight:'Alt Gr',Tab:'Tab',CapsLock:'Verr. maj',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',Enter:'Entrée',Backspace:'Retour'}[c]||c.replace(/^Key|^Digit/,'').replace(/^Numpad/,'Pavé ')};
+const K=a=>KL(KB[a]);
+const KMOVE=()=>K('up')+K('left')+K('down')+K('right');
+navigator.keyboard?.getLayoutMap?.().then(m=>{KB_LAY=m;if(typeof renderKeys==='function')renderKeys()}).catch(()=>{});
 const TIER=detectTier(),Q0=QP[typeof SAVED0.qual==='string'&&SAVED0.qual!=='auto'?SAVED0.qual:TIER]||QP.mid;
 const renderer=new THREE.WebGLRenderer({antialias:Q0===QP.high,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,Q0.pr));
@@ -1145,7 +1169,7 @@ function wobble(q){if(q)q.wob=.4}
 function refOf(o){while(o&&!o.userData?.ref)o=o.parent;return o?o.userData.ref:null}
 function propPlayer(p,dt){
   let ix=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),iz=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);
-  if(W.posLock){if((ix||iz||keys.Space)&&!W.lockHintT){W.lockHintT=1;toast('Objet figé : appuie sur G pour bouger')}ix=iz=0}
+  if(W.posLock){if((ix||iz||keys.Space)&&!W.lockHintT){W.lockHintT=1;toast(`Objet figé : appuie sur ${K('freeze')} pour bouger`)}ix=iz=0}
   const fx=Math.sin(cam.yaw),fz=Math.cos(cam.yaw),rx=-fz,rz=fx;let dx=fx*iz+rx*ix,dz=fz*iz+rz*ix;const len=Math.hypot(dx,dz);
   const moving=len>0,run=moving&&(keys.ShiftLeft||keys.ShiftRight),spd=moving?(run?4.2:2.4):0;
   if(moving){dx/=len;dz/=len;if(!W.rotLock)p.heading=lerpAngle(p.heading,Math.atan2(dx,dz),Math.min(1,dt*8));p.x+=dx*spd*dt;p.z+=dz*spd*dt}
@@ -1236,10 +1260,10 @@ function updateBot(b,dt){if(!b.alive){deadAnim(b,dt);return}let spd=0;
   if(b.flee>0){b.flee-=dt;const dx=b.x-b.fx,dz=b.z-b.fz,d=Math.hypot(dx,dz)||1;spd=3.8;steer(b,dx/d,dz/d,dt,spd,6)}
   b.speed=lerp(b.speed,spd,Math.min(1,dt*8));propAnim(b,dt)}
 function setGadgets(){const P=W.mode==='prop',M=W.mode==='murder';$('gLock').hidden=!P;$('slab').style.color='';$('prompt').style.borderLeftColor='';$('gNoise').classList.remove('on');
-  $('tHL').textContent=M?'En vie':'Cachés';$('tCL').textContent=M?'Morts':'Chasseurs';$('gCopyK').textContent=P?'E':'X';$('gCopyB').textContent=P?'Objet':'Copier';$('gCopyS').textContent=P?'Se transformer':'Apparence';
-  $('gNoiseK').textContent=P?'F':'R';$('gNoiseB').textContent=P?'Provoquer':'Bruit';$('gNoiseS').textContent=P?'Son moqueur':'Distraction';
+  $('tHL').textContent=M?'En vie':'Cachés';$('tCL').textContent=M?'Morts':'Chasseurs';$('gCopyK').textContent=P?K('use'):K('copy');$('gCopyB').textContent=P?'Objet':'Copier';$('gCopyS').textContent=P?'Se transformer':'Apparence';
+  $('gNoiseK').textContent=P?K('gest'):K('noise');$('gNoiseB').textContent=P?'Provoquer':'Bruit';$('gNoiseS').textContent=P?'Son moqueur':'Distraction';
   $('iA').textContent=M?'Indices':P?'Tirs ratés':'Bavures';$('iB').textContent=M?'Indices sur la carte':P?'Objets sur la carte':'Passants';$('stML').textContent=M?'Morts':P?'Tirs sur de faux objets':'Bavures';
-  if(M){$('gCopyK').textContent='E';$('gCopyB').textContent='Ramasser';$('gCopyS').textContent='Indices · arme'}
+  if(M){$('gCopyK').textContent=K('use');$('gCopyB').textContent='Ramasser';$('gCopyS').textContent='Indices · arme'}
   $('hpw').style.borderLeftColor=W.role==='c'?'var(--org)':'var(--blue)'}
 function propHud(p){
   $('gCopyN').textContent=W.propCd>0?Math.ceil(W.propCd):'';$('gCopy').classList.toggle('off',W.propCd>0);$('gCopyI').style.width=(100-W.propCd/2*100)+'%';
@@ -1251,7 +1275,7 @@ function propHud(p){
   $('gLock').classList.toggle('on',W.posLock);$('gLockS').textContent=W.posLock?'Figé':'Libre';$('gLockI').style.width=W.posLock?'100%':'0';
   $('sus').style.width=(W.grace>0?100:W.autoT/AUTO_T*100)+'%';
   $('why').textContent=W.grace>0?'':`Provocation automatique dans ${Math.ceil(W.autoT)} s · F : provoquer`;
-  $('center').innerHTML=W.grace>0?`Les chasseurs arrivent dans ${Math.ceil(W.grace)}<small>Vise un objet et appuie sur E pour te transformer, puis cache-toi parmi les autres</small>`:''}
+  $('center').innerHTML=W.grace>0?`Les chasseurs arrivent dans ${Math.ceil(W.grace)}<small>Vise un objet et appuie sur ${K('use')} pour te transformer, puis cache-toi parmi les autres</small>`:''}
 
 /* ---------- Mode Murder : un meurtrier caché parmi les innocents, la nuit ---------- */
 MODES.murder={name:'Murder',dur:300,grace:6};
@@ -1405,18 +1429,18 @@ function murderHud(p){const r=myRec()||{mr:'i',clues:0,gun:0,blind:0,al:0},A=par
   $('tH').textContent=A.filter(a=>a.alive).length;$('tC').textContent=A.filter(a=>!a.alive).length;
   $('mis').textContent=`${r.clues}/5`;$('alive').textContent=MU.clues.filter(c=>c.on).length;
   $('cross').hidden=!p.alive;$('hpw').hidden=true;$('susb').hidden=m||!p.alive;$('susb').classList.toggle('sus',false);$('eye').style.display='none';$('gad').hidden=!p.alive;
-  $('hint').textContent=m?'F sortir / ranger le couteau · Clic poignarder · ZQSD bouger · Maj courir · Échap pause':'E ramasser · Clic tirer si tu es armé · ZQSD bouger · Maj courir · Échap pause';
+  $('hint').textContent=m?`${K('gest')} sortir / ranger le couteau · Clic poignarder · ${KMOVE()} bouger · ${K('run')} courir · Échap pause`:`${K('use')} ramasser · Clic tirer si tu es armé · ${KMOVE()} bouger · ${K('run')} courir · Échap pause`;
   const blind=r.blind>0&&p.alive;$('blind').hidden=!blind;if(blind)$('blind').innerHTML=`Tu as abattu un innocent<small>Tu es sonné et tu as lâché ton arme · ${Math.ceil(r.blind)} s</small>`;
   $('slab').textContent=(p.alive?(m?'Meurtrier':r.gun?'Innocent armé':'Innocent'):'Mort')+' · '+aliasOf(r);$('slab').style.color=m&&p.alive?'#ff5a4a':'';
   $('sus').style.width=(r.clues/5*100)+'%';
   $('why').textContent=!p.alive?'Tu regardes la fin de la partie':m?'Élimine tout le monde sans te faire voir':r.gun?'Abats le meurtrier, mais pas un innocent':'Ramasse 5 indices pour obtenir un pistolet';
   $('gCopyN').textContent=m?'':r.clues;$('gCopy').classList.toggle('off',m||!(nearClue()>=0||nearGun()));$('gCopyI').style.width=(r.clues/5*100)+'%';
-  if(m){$('gNoiseK').textContent='F';$('gNoiseB').textContent='Couteau';$('gNoiseS').textContent=W.kf?'Sorti':'Rangé';$('gNoise').classList.toggle('on',W.kf);$('gNoise').classList.toggle('off',W.stabCd>0);$('gNoiseN').textContent='';$('gNoiseI').style.width=W.kf?'100%':'0'}
+  if(m){$('gNoiseK').textContent=K('gest');$('gNoiseB').textContent='Couteau';$('gNoiseS').textContent=W.kf?'Sorti':'Rangé';$('gNoise').classList.toggle('on',W.kf);$('gNoise').classList.toggle('off',W.stabCd>0);$('gNoiseN').textContent='';$('gNoiseI').style.width=W.kf?'100%':'0'}
   else{$('gNoiseK').textContent='Clic';$('gNoiseB').textContent=r.gun?'Pistolet':'Arme';$('gNoiseS').textContent=r.gun?(W.fire>0?'Rechargement':'Prêt'):`${r.clues}/5 indices`;$('gNoise').classList.remove('on');
     $('gNoise').classList.toggle('off',!r.gun||W.fire>0||r.blind>0);$('gNoiseN').textContent='';$('gNoiseI').style.width=r.gun?(100-W.fire/2.5*100)+'%':(r.clues/5*100)+'%'}
   let pr='';if(p.alive){if(m){if(W.kf){const t=stabTarget();if(t)pr=`Clic  Poignarder ${aliasOf(recOf(t))}`}}else if(nearClue()>=0)pr='E  Ramasser l\'indice';else if(nearGun()&&!r.gun)pr='E  Ramasser le pistolet'}
   $('prompt').hidden=!pr;$('prompt').textContent=pr;$('prompt').style.borderLeftColor=m?'#ff4a3d':'';
-  $('center').innerHTML=W.roleT>0&&p.alive?(m?`<span style="color:#ff5a4a">Tu es le meurtrier</span><small>Personne ne le sait. Sors ton couteau (F) quand personne ne regarde.</small>`:r.mr==='d'?`Tu es innocent, et armé<small>Trouve le meurtrier et abats-le. Ne tire pas sur un innocent.</small>`:`Tu es innocent<small>Survis, ramasse des indices et observe les autres.</small>`):(W.grace>0?`Préparation · ${Math.ceil(W.grace)}`:'')}
+  $('center').innerHTML=W.roleT>0&&p.alive?(m?`<span style="color:#ff5a4a">Tu es le meurtrier</span><small>Personne ne le sait. Sors ton couteau (${K('gest')}) quand personne ne regarde.</small>`:r.mr==='d'?`Tu es innocent, et armé<small>Trouve le meurtrier et abats-le. Ne tire pas sur un innocent.</small>`:`Tu es innocent<small>Survis, ramasse des indices et observe les autres.</small>`):(W.grace>0?`Préparation · ${Math.ceil(W.grace)}`:'')}
 
 /* ---------- Son ---------- */
 let AC=null;
@@ -1465,7 +1489,7 @@ function hud(){const p=W.player,hunter=W.role==='c',prop=W.mode==='prop',R=[...W
   $('tC').textContent=(hunter&&p.alive?1:0)+R.filter(r=>r.role==='c'&&r.alive).length+W.hunters.filter(h=>h.alive).length;
   $('mis').textContent=prop?W.mistakes:`${W.mistakes}/${W.maxM}`;$('alive').textContent=prop?PROPS.objs.length:W.npcs.filter(n=>n.alive).length;
   $('cross').hidden=!hunter||!p.alive;$('hpw').hidden=hunter&&!prop;$('susb').hidden=hunter;$('susb').classList.toggle('sus',!prop);$('eye').style.display=hunter||prop?'none':'';$('gad').hidden=hunter||!p.alive;
-  $('hint').textContent=hunter?(prop?'ZQSD bouger · Maj courir · Clic tirer · Un mauvais objet touché coûte 5 PV · Échap pause':'ZQSD bouger · Maj courir · Souris viser · Clic tirer · Échap pause'):(prop?'E se transformer · G figer · F provoquer · R tourner · V bloquer l\'orientation · Espace sauter · Maj courir · Échap pause':'X copier · R bruit · C s\'asseoir · E téléphone · F coucou · T parler · Maj courir · Échap pause');
+  $('hint').textContent=hunter?(prop?`${KMOVE()} bouger · ${K('run')} courir · Clic tirer · Un mauvais objet touché coûte 5 PV · Échap pause`:`${KMOVE()} bouger · ${K('run')} courir · Souris viser · Clic tirer · Échap pause`):(prop?`${K('use')} se transformer · ${K('freeze')} figer · ${K('gest')} provoquer · ${K('noise')} tourner · ${K('orient')} bloquer l'orientation · ${K('jump')} sauter · ${K('run')} courir · Échap pause`:`${K('copy')} copier · ${K('noise')} bruit · ${K('sit')} s'asseoir · ${K('use')} téléphone · ${K('gest')} coucou · ${K('talk')} parler · ${K('run')} courir · Échap pause`);
   const blind=hunter&&W.grace>0;$('blind').hidden=!blind;
   if(blind)$('blind').innerHTML=`Tu ouvres les yeux dans ${Math.ceil(W.grace)}<small>${prop?'Les cachés se transforment en objets du décor':'Les cachés se mêlent à la foule'}</small>`;
   $('hpN').textContent=Math.max(0,p.hp|0);$('hp').style.width=Math.max(0,p.hp)+'%';$('hp').style.background=p.hp>50?'#fff':p.hp>25?'#ffd23f':'#ff4a3d';
@@ -1482,7 +1506,7 @@ function hud(){const p=W.player,hunter=W.role==='c',prop=W.mode==='prop',R=[...W
   $('sus').style.width=s+'%';$('slab').textContent=chase?'Repéré ! Fonds-toi dans la foule':s<30?'Discret':s<70?'Intrigué':'Suspect';
   $('eye').classList.toggle('on',seen);
   $('why').textContent=p.cover?'Panique : tu peux courir sans attirer l\'attention':p.why.join(' · ');
-  $('center').innerHTML=W.grace>0?`Les chasseurs ouvrent les yeux dans ${Math.ceil(W.grace)}<small>Copie l'apparence d'un passant (X) et mêle-toi à la foule</small>`:'';
+  $('center').innerHTML=W.grace>0?`Les chasseurs ouvrent les yeux dans ${Math.ceil(W.grace)}<small>Copie l'apparence d'un passant (${K('copy')}) et mêle-toi à la foule</small>`:'';
 }
 function toast(t){const d=document.createElement('div');d.textContent=t;$('toasts').appendChild(d);setTimeout(()=>d.remove(),3200)}
 
@@ -1585,9 +1609,39 @@ const SELF_HOST=!window.claude?.use&&!/[?&]mock/.test(location.search)&&location
 (async()=>{let r=null;
   try{if(/[?&]mock/.test(location.search))r=mockRoom();else if(window.claude?.use)r=await window.claude.use('room');else if(SELF_HOST)r=wsRoom()}catch(e){r=null}
   NET.room=r;for(const id of['create','joinB','code']){$(id).classList.remove('btnskel');if(r)$(id).classList.add('handoff')}$('create').disabled=$('joinB').disabled=!r;$('netDot').classList.toggle('on',!!r);
-  $('onote').hidden=!!r;if(!r)$('onote').textContent='Le jeu en ligne est indisponible pour le moment. Réessaie dans un instant.'})();
+  $('onote').hidden=!!r;if(!r)$('onote').textContent='Le jeu en ligne est indisponible pour le moment. Réessaie dans un instant.';setTimeout(hubStart,0)})();
 const lmsg=t=>$('lmsg').textContent=t;
-function openLobby(){show('lobby');W.state='lobby';W.lobbyT=performance.now();for(const id of['listH','listC'])$(id).dataset.k='';requestAnimationFrame(()=>movePill($('lmodes')))}
+/* ---------- Amis PGU : qui est en ligne, invitations ----------
+   Les joueurs venus du launcher rejoignent une salle commune « melimelo-hub » et y publient leur pseudo PGU,
+   leur statut et les invitations envoyées (pseudo du destinataire + code de la partie). Une invitation n'est
+   affichée que si elle vient d'un ami PGU. */
+const HUB={r:null,inv:[],seen:new Set(),on:new Map(),key:'',st:''};const ST_TXT={menu:'En ligne',lobby:'Dans un salon',game:'En partie'};
+const lc=x=>String(x||'').toLowerCase();
+function myStatus(){return W.net?(W.state==='lobby'?'lobby':'game'):'menu'}
+async function hubStart(){if(!SET.pgu||!NET.room||HUB.r)return;try{HUB.r=await NET.room.join('melimelo-hub')}catch(e){HUB.r=null;return}hubPub();renderFriends();setInterval(hubTick,1000)}
+function hubPub(){if(!HUB.r)return;const now=Date.now();HUB.inv=HUB.inv.filter(i=>now-i.k<120000);HUB.st=myStatus();HUB.r.presence({n:SET.pgu,pg:1,st:HUB.st,inv:HUB.inv.length?HUB.inv:null}).catch(()=>{})}
+function hubTick(){if(!HUB.r)return;if(myStatus()!==HUB.st||HUB.inv.some(i=>Date.now()-i.k>=120000))hubPub();
+  const fr=new Set((SET.pguFr||[]).map(lc)),me=lc(SET.pgu),on=new Map();
+  for(const p of HUB.r.peers()){const q=p.presence;if(p.isMe||!q?.pg||typeof q.n!=='string')continue;const n=lc(q.n);if(!fr.has(n))continue;on.set(n,ST_TXT[q.st]?q.st:'menu');
+    for(const v of Array.isArray(q.inv)?q.inv.slice(0,10):[]){if(!v||lc(v.to)!==me||typeof v.c!=='string'||!/^[A-Z]{4}$/.test(v.c))continue;const id=n+'|'+v.c+'|'+v.k;if(HUB.seen.has(id))continue;HUB.seen.add(id);
+      if(W.net?.code!==v.c)showInvite(String(q.n).slice(0,16),v.c,MODES[v.md]?v.md:'disguise')}}
+  const key=JSON.stringify([...on]);if(key!==HUB.key){HUB.key=key;HUB.on=on;renderFriends();renderLobbyFriends()}}
+function invBtn(n,st){const b=document.createElement('button');b.type='button';b.className='fbtn';const sent=HUB.inv.some(i=>i.to===lc(n)&&i.c===W.net?.code);
+  b.textContent=sent?'Invité ✓':'Inviter';b.disabled=!st||sent||st==='game';b.title=!st?'Ton ami n\'est pas en ligne':st==='game'?'Ton ami est en pleine partie':'';b.onclick=()=>inviteFriend(n,b);return b}
+async function inviteFriend(n,b){if(b)b.disabled=true;
+  if(!W.net){const L='ABCDEFGHJKLMNPQRSTUVWXYZ';await joinGame(Array.from({length:4},()=>L[Math.random()*L.length|0]).join(''),true);if(!W.net){if(b)b.disabled=false;return}}
+  HUB.inv=HUB.inv.filter(i=>i.to!==lc(n));HUB.inv.push({to:lc(n),c:W.net.code,md:W.selMode,k:Date.now()});hubPub();lmsg(`Invitation envoyée à ${n}`);renderFriends();renderLobbyFriends()}
+function renderLobbyFriends(){const box=$('lfr'),L=$('lfrList');if(!box)return;const fr=SET.pguFr||[];box.hidden=!HUB.r||!fr.length||!W.net;if(box.hidden)return;L.textContent='';
+  const list=[...fr].sort((a,b)=>(HUB.on.has(lc(b))|0)-(HUB.on.has(lc(a))|0));
+  for(const n of list.slice(0,24)){const st=HUB.on.get(lc(n)),c=document.createElement('span');c.className='fchip';const dot=document.createElement('i');if(st)dot.className='on';const t=document.createElement('span');t.textContent=n;c.append(dot,t,invBtn(n,st));L.append(c)}}
+function showInvite(from,code,md){const box=$('invites');if(box.children.length>=3)box.firstChild.remove();const d=document.createElement('div');d.className='inv';d.setAttribute('role','alertdialog');
+  const p=document.createElement('p'),b=document.createElement('b');b.textContent=from;p.append(b,` t'invite à une partie de ${MODES[md]?.name||'Méli-Mélo'}`);
+  const row=document.createElement('div');row.className='ib';const go=document.createElement('button');go.className='btn go';go.textContent='Rejoindre';const no=document.createElement('button');no.className='btn ghost';no.textContent='Ignorer';
+  const close=()=>{d.remove();clearTimeout(t)};const t=setTimeout(close,45000);
+  no.onclick=close;go.onclick=async()=>{close();if(!$('title').hidden){show('home')}if(W.net||W.state!=='menu')toMenu();await joinGame(code,false)};
+  row.append(go,no);d.append(p,row);box.append(d);}
+
+function openLobby(){show('lobby');W.state='lobby';setTimeout(()=>{hubPub();renderLobbyFriends()},0);W.lobbyT=performance.now();for(const id of['listH','listC'])$(id).dataset.k='';requestAnimationFrame(()=>movePill($('lmodes')))}
 async function joinGame(code,host){
   const nick=(SET.nick||'Joueur').slice(0,16);
   code=(code||'').toUpperCase().replace(/[^A-Z]/g,'');if(code.length!==4){lmsg('Le code fait 4 lettres');return}
@@ -1733,6 +1787,17 @@ holdBtn($('lback'),900,toMenu);
 function tab(t){for(const b of $('tabs').querySelectorAll('button'))b.classList.toggle('on',b.dataset.t===t);requestAnimationFrame(()=>movePill($('tabs')));for(const k of['play','friends','settings'])$('t-'+k).hidden=k!==t;
   if(t==='settings')$('t-settings').append($('settings'))}
 for(const b of $('tabs').querySelectorAll('button'))b.onclick=()=>tab(b.dataset.t);
+let KB_WAIT=null;
+function renderKeys(){const L=$('kbList');if(!L)return;L.textContent='';
+  for(const a in KB_DEF){const k=document.createElement('kbd');k.className='kb';const b=document.createElement('button');b.type='button';b.className='kbtn'+(KB_WAIT===a?' wait':'');b.textContent=KB_WAIT===a?'…':K(a);b.setAttribute('aria-label',KB_NAMES[a]+' : '+K(a)+'. Cliquer pour changer');
+    b.onclick=()=>{KB_WAIT=KB_WAIT===a?null:a;renderKeys();if(KB_WAIT)L.querySelector('.wait')?.focus()};const sp=document.createElement('span');sp.textContent=KB_NAMES[a];k.append(b);L.append(k,sp)}}
+function kbSave(){kbRebuild();SET.kb={};for(const a in KB)if(KB[a]!==KB_DEF[a])SET.kb[a]=KB[a];applySet();renderKeys()}
+addEventListener('keydown',e=>{if(!KB_WAIT)return;e.preventDefault();e.stopImmediatePropagation();
+  if(e.code==='Escape'||!e.code){KB_WAIT=null;return renderKeys()}
+  const a=KB_WAIT,old=KB[a],other=Object.keys(KB).find(x=>x!==a&&KB[x]===e.code);if(other)KB[other]=old; // touche déjà prise : on échange
+  KB[a]=e.code;KB_WAIT=null;kbSave();if(other)toast?.(`${KB_NAMES[other]} passe sur ${K(other)}`)},true);
+$('kbReset').onclick=()=>{Object.assign(KB,KB_DEF);KB_WAIT=null;kbSave()};
+queueMicrotask(()=>renderKeys());
 queueMicrotask(()=>renderFriends());
 $('t-settings').append($('settings'));
 const SET=Object.assign({nick:'',sens:1,inv:false,fov:60,shadow:Q0.shadow,qual:'auto',map:true,vol:.8},SAVED0);if(typeof SET.qual!=='string'||!QP[SET.qual]&&SET.qual!=='auto')SET.qual='auto';
@@ -1749,8 +1814,8 @@ function renderFriends(){const box=$('frBox');box.textContent='';const mk=(t,c,t
   const fr=SET.pguFr||[];
   if(!fr.length){const e=mk('div','empty');e.append(mk('b',null,'Pas encore d\'amis PGU'),mk('p',null,'Ajoute tes amis depuis ton profil sur le launcher, puis relance Méli-Mélo depuis le launcher.'),go);box.append(e);return}
   const ul=mk('ul','flist pgu');ul.setAttribute('aria-label','Amis PGU');
-  for(const n of fr){const li=mk('li');const av=mk('b',null,n[0].toUpperCase());av.style.setProperty('--h',[...n].reduce((a,c)=>a+c.charCodeAt(0)*37,0)%360);li.append(av,mk('strong',null,n),mk('span',null,'Ami PGU'));ul.append(li)}
-  box.append(ul,mk('p','pgu-note','Pour jouer ensemble : crée une partie et envoie-leur le code de 4 lettres.'),go)}
+  for(const n of fr){const li=mk('li');const av=mk('b',null,n[0].toUpperCase());av.style.setProperty('--h',[...n].reduce((a,c)=>a+c.charCodeAt(0)*37,0)%360);const st=HUB.on.get(n.toLowerCase());li.append(av,mk('strong',null,n),mk('span',st?'on':'off',st?ST_TXT[st]:HUB.r?'Hors ligne':'Ami PGU'));if(HUB.r)li.append(invBtn(n,st));ul.append(li)}
+  box.append(ul,mk('p','pgu-note',HUB.r?'Clique sur Inviter : une partie est créée si besoin, et ton ami reçoit l\'invitation dans son jeu.':'Pour jouer ensemble : crée une partie et envoie-leur le code de 4 lettres.'),go)}
 const SF=[['sNick','nick','text'],['sSens','sens','num'],['sInv','inv','bool'],['sFov','fov','num'],['sShadow','shadow','bool'],['sQual','qual','text'],['sMap','map','bool'],['sVol','vol','num']];
 function applySet(){camera.fov=+SET.fov;camera.updateProjectionMatrix();setQuality();
   $('map').style.display=SET.map?'':'none';if(MG)MG.gain.value=+SET.vol;$('meName').textContent=SET.nick;
@@ -1836,25 +1901,25 @@ document.addEventListener('pointerlockchange',()=>{const l=document.pointerLockE
 cv.addEventListener('mousedown',e=>{if(W.state!=='play')return;if(!document.pointerLockElement){lock();return}if(e.button===0)humanShoot()});
 addEventListener('mousemove',e=>{if(W.state!=='play')return;if(document.pointerLockElement===cv||(e.buttons&1)){cam.yaw-=e.movementX*.0025*SET.sens;cam.pitch=clamp(cam.pitch+e.movementY*.002*SET.sens*(SET.inv?-1:1),-.15,1.2)}});
 addEventListener('wheel',e=>{cam.dist=clamp(cam.dist+e.deltaY*.004,2.5,9)},{passive:true});
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'||KB_WAIT)return;const code=kv(e.code);keys[code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(code))e.preventDefault();
   if(W.state!=='play'||!W.player)return;const p=W.player;
-  if(W.mode==='murder'){if(p.alive&&!e.repeat){if(e.code==='KeyF'&&myRec()?.mr==='m'){W.kf=!W.kf;toast(W.kf?'Couteau sorti : attention, il se voit':'Couteau rangé')}if(e.code==='KeyE')murderPick()}}
+  if(W.mode==='murder'){if(p.alive&&!e.repeat){if(code==='KeyF'&&myRec()?.mr==='m'){W.kf=!W.kf;toast(W.kf?'Couteau sorti : attention, il se voit':'Couteau rangé')}if(code==='KeyE')murderPick()}}
   else if(W.role!=='c'&&p.alive&&!e.repeat&&W.mode==='prop'){
-    if(e.code==='KeyE')becomeProp();
-    if(e.code==='KeyF')doTaunt(false);
-    if(e.code==='KeyR'&&!W.posLock){p.heading+=Math.PI/4;W.rotLock=true}
-    if(e.code==='KeyV'){W.rotLock=!W.rotLock;toast(W.rotLock?'Orientation bloquée':'Orientation libre')}
-    if(e.code==='KeyG'){W.posLock=!W.posLock;W.lockHintT=0;toast(W.posLock?'Objet figé : tu peux regarder autour sans bouger':'Objet libéré : tu peux te déplacer')}}
+    if(code==='KeyE')becomeProp();
+    if(code==='KeyF')doTaunt(false);
+    if(code==='KeyR'&&!W.posLock){p.heading+=Math.PI/4;W.rotLock=true}
+    if(code==='KeyV'){W.rotLock=!W.rotLock;toast(W.rotLock?'Orientation bloquée':'Orientation libre')}
+    if(code==='KeyG'){W.posLock=!W.posLock;W.lockHintT=0;toast(W.posLock?'Objet figé : tu peux regarder autour sans bouger':'Objet libéré : tu peux te déplacer')}}
   else if(W.mode==='disguise'&&W.role!=='c'&&p.alive&&!e.repeat){
-    if(e.code==='KeyX')copyLook();
-    if(e.code==='KeyR')throwNoise();
-    if(e.code==='KeyE'&&!p.seat)p.emote=p.emote==='phone'?null:'phone';
-    if(e.code==='KeyF'&&!p.seat){p.emote='wave';p.waveT=2.2}
-    if(e.code==='KeyT'&&!p.seat)p.emote=/talk/.test(p.emote||'')?null:pick(['talk','talk2']);
-    if(e.code==='KeyC'){if(p.seat){standUp(p)}else{const q=SEATS.filter(q=>!q.by&&Math.hypot(q.x-p.x,q.z-p.z)<1.7).sort((u,v)=>Math.hypot(u.x-p.x,u.z-p.z)-Math.hypot(v.x-p.x,v.z-p.z))[0];
+    if(code==='KeyX')copyLook();
+    if(code==='KeyR')throwNoise();
+    if(code==='KeyE'&&!p.seat)p.emote=p.emote==='phone'?null:'phone';
+    if(code==='KeyF'&&!p.seat){p.emote='wave';p.waveT=2.2}
+    if(code==='KeyT'&&!p.seat)p.emote=/talk/.test(p.emote||'')?null:pick(['talk','talk2']);
+    if(code==='KeyC'){if(p.seat){standUp(p)}else{const q=SEATS.filter(q=>!q.by&&Math.hypot(q.x-p.x,q.z-p.z)<1.7).sort((u,v)=>Math.hypot(u.x-p.x,u.z-p.z)-Math.hypot(v.x-p.x,v.z-p.z))[0];
       if(q){sitDown(p,q);p.mode=null;p.timer=0}else toast('Aucune place libre à côté de toi')}}}
-  if(e.code==='Escape'||e.code==='KeyP')pause()});
-addEventListener('keyup',e=>{keys[e.code]=false});
+  if(code==='Escape'||code==='KeyP')pause()});
+addEventListener('keyup',e=>{keys[kv(e.code)]=false;keys[e.code]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 $('resume').onclick=resume;holdBtn($('quit'),900,toMenu);$('menuB').onclick=toMenu;
 $('again').onclick=()=>{if(!W.net)start();else if(W.net.host){W.game=null;sendPresence();backToLobby()}};
@@ -1887,7 +1952,7 @@ function frame(now){requestAnimationFrame(frame);if(coverEls.some(e=>!e.hidden))
   renderer.render(scene,camera);
 }
 /* Logo en lettres colorées */
-const TIPS=['Astuce : en Disguise, copie l\'apparence d\'un passant avec X','Astuce : en Prop Hunt, G fige ton objet sur place','Astuce : en Murder, ramasse 5 indices pour obtenir un pistolet','Astuce : en Prop Hunt, tirer sur un faux objet coûte de la vie au chasseur','Astuce : règle la qualité graphique dans les paramètres'];
+const TIPS=[`Astuce : en Disguise, copie l'apparence d'un passant avec ${K('copy')}`,`Astuce : en Prop Hunt, ${K('freeze')} fige ton objet sur place`,'Astuce : en Murder, ramasse 5 indices pour obtenir un pistolet','Astuce : en Prop Hunt, tirer sur un faux objet coûte de la vie au chasseur','Astuce : règle la qualité graphique dans les paramètres','Astuce : change tes touches dans les paramètres'];
 let tipI=Math.random()*TIPS.length|0;const tipT=setInterval(()=>{const t=$('ltip');if(!t)return clearInterval(tipT);t.style.opacity=0;setTimeout(()=>{t.textContent=TIPS[tipI++%TIPS.length];t.style.opacity=1},300)},2600);$('ltip').textContent=TIPS[tipI++%TIPS.length];
 loadAssets().catch(e=>{console.warn('Personnages 3D indisponibles, retour aux formes simples',e);REAL=false}).finally(()=>{toMenu();show('title');const L=$('loading');L.classList.add('done');setTimeout(()=>L.remove(),600);clearInterval(tipT);const tl=$('tLogo');tl.classList.replace('idle','intro');setTimeout(()=>tl.classList.replace('intro','idle'),1300);$('startB').focus();requestAnimationFrame(frame)});
 window.__W=W;W.cam=cam;W.canSee=canSee;W.sim=n=>{for(let i=0;i<n;i++){W.time+=.05;W.npcs.forEach(a=>updateNPC(a,.05));physics()}};window.__start=start;W.humanShoot=humanShoot;W.camera=camera;W.aimPose=aimPose;W.animate=animate;W.hostState=hostState;W.setLook=setLook;W.lookTarget=lookTarget;W.copyLook=copyLook;W.throwNoise=throwNoise;W.SET=SET;W.PROPS=PROPS;W.PT=PT;W.becomeProp=becomeProp;W.propLook=propLook;W.doTaunt=doTaunt;W.setProp=setProp;W.MU=MU;W.myRec=myRec;W.byPid=byPid;W.pidOf=pidOf;W.participants=participants;W.murderPick=murderPick;W.stabTarget=stabTarget;

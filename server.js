@@ -49,12 +49,13 @@ wss.on('connection', ws => {
       name = m.room;
       if (!rooms.has(name)) rooms.set(name, new Map());
       room = rooms.get(name);
-      if (room.size >= 16) { ws.close(4001, 'salon plein'); room = null; return; }
+      // Salle commune des amis (présence + invitations) : plus large qu'un salon de partie
+      if (room.size >= (name === 'melimelo-hub' ? 2000 : 16)) { ws.close(4001, 'salon plein'); room = null; return; }
       const peers = {};
       for (const [k, c] of room) peers[k] = c.p;
       room.set(id, { ws, p: {} });
       ws.send(JSON.stringify({ t: 'hello', id, peers }));
-    } else if (m.t === 'pres' && room && m.p && typeof m.p === 'object') {
+    } else if (m.t === 'pres' && room && m.p && typeof m.p === 'object' && (name !== 'melimelo-hub' || raw.length <= 8192)) {
       room.get(id).p = m.p;
       broadcast(room, { t: 'pres', id, p: m.p }, id);
     }
