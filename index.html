@@ -1359,7 +1359,7 @@ function cluesBack(r){let n=r.clues|0;r.clues=0;for(const c of MU.clues){if(n<=0
 // donner ses indices au joueur visé (à portée) ; 5 réunis = un pistolet
 function giveClues(a,tPid){const r=recOf(a),t=byPid(tPid),rt=t&&recOf(t);if(!r||!rt||r.mr==='m'||!a.alive||!t.alive||t===a||r.clues<=0||dist(a,t)>3)return;
   const n=r.clues;r.clues=0;W.mev.push([++W.mevK,'g',pidOf(a),tPid,n]);if(W.mev.length>10)W.mev.shift();
-  if(rt.mr==='m'){rt.clues=n;cluesBack(rt);return}
+  if(rt.mr==='m'){const gid=W.game?.id;setTimeout(()=>{if(W.game?.id===gid)cluesBack({clues:n})},rand(15,35)*1000);return}
   if(rt.gun){r.clues=n;return}
   rt.clues=Math.min(5,rt.clues+n);if(rt.clues>=5){rt.gun=1;rt.clues=0;for(const c of MU.clues)if(!c.on)c.used=true}
   giveFx(a,t,n)}
@@ -1413,15 +1413,33 @@ function murderTick(dt){const host=!W.net||W.net.host;W.roleT=Math.max(0,(W.role
   if(MU.dg){if(!MU.dgMesh){MU.dgMesh=groundGun();scene.add(MU.dgMesh)}MU.dgMesh.visible=true;MU.dgMesh.position.set(MU.dg[0],0,MU.dg[1]);MU.dgMesh.children[0].rotation.z+=dt*1.5}
   else if(MU.dgMesh)MU.dgMesh.visible=false;
   for(const d of MU.decals)if(d.s<1){d.s=Math.min(1,d.s+dt*.45);d.m.scale.setScalar(.15+d.s*.85)}}
+
+/* ---------- Rôles secrets (Murder) ----------
+   L'état de la partie est visible par tous les joueurs du salon : on n'y met donc ni les rôles ni les indices.
+   Chaque joueur publie une clé publique (ECDH) ; l'hôte chiffre pour chacun son propre rôle (AES-GCM),
+   que seul ce joueur peut lire. Les rôles ne sont dévoilés à tous qu'à la fin de la partie. */
+const SEC={kp:null,pub:null,keys:new Map(),out:{},plain:{},busy:new Set(),mine:null,lastIn:null};
+const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))),unb64=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
+async function secInit(){if(SEC.kp||!globalThis.crypto?.subtle)return;try{SEC.kp=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},false,['deriveKey']);SEC.pub=b64(await crypto.subtle.exportKey('raw',SEC.kp.publicKey))}catch(e){SEC.kp=null;SEC.pub=null}}
+function secKey(pk){let k=SEC.keys.get(pk);if(!k){k=crypto.subtle.importKey('raw',unb64(pk),{name:'ECDH',namedCurve:'P-256'},false,[]).then(pub=>crypto.subtle.deriveKey({name:'ECDH',public:pub},SEC.kp.privateKey,{name:'AES-GCM',length:256},false,['encrypt','decrypt']));SEC.keys.set(pk,k);k.catch(()=>SEC.keys.delete(pk))}return k}
+function secReset(){SEC.out={};SEC.plain={};SEC.mine=null;SEC.lastIn=null}
+function secHost(){const N=W.net;if(!N?.host||!SEC.kp)return;
+  for(const p of N.nr.peers()){if(p.sameTab)continue;const pk=p.presence?.pk,r=W.mrec[p.peer];if(!pk||!r||SEC.busy.has(p.peer))continue;
+    const plain=JSON.stringify([MR[r.mr],r.clues|0,W.game?.id]);if(SEC.plain[p.peer]===plain)continue;SEC.busy.add(p.peer);
+    (async()=>{const k=await secKey(pk),iv=crypto.getRandomValues(new Uint8Array(12)),ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(plain));SEC.out[p.peer]=b64(iv)+'.'+b64(ct);SEC.plain[p.peer]=plain})()
+      .catch(()=>{}).finally(()=>SEC.busy.delete(p.peer))}}
+async function secOpen(hk,c){try{const[iv,ct]=c.split('.').map(unb64),k=await secKey(hk),pt=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv},k,ct)));
+  if(pt[2]!==W.game?.id)return;SEC.mine={mr:MRN[pt[0]]||'i',clues:pt[1]|0};const r=W.net&&W.mrec[W.net.me];if(r){r.mr=SEC.mine.mr;r.clues=SEC.mine.clues}}catch(e){}}
 function applyMu(mu){if(!mu)return;const N=W.net;
   for(const[k,v]of Object.entries(mu.P||{})){const r=W.mrec[k]||(W.mrec[k]={});Object.assign(r,{mr:MRN[v[0]]||'i',al:v[1],mi:v[2],alive:v[3],gun:v[4],clues:v[5],blind:v[6]/10,kf:v[7]})}
+  if(!mu.rv){const c=mu.sk?.[N.me];if(c&&c!==SEC.lastIn&&mu.hk){SEC.lastIn=c;secOpen(mu.hk,c)}const r=W.mrec[N.me];if(r&&SEC.mine){r.mr=SEC.mine.mr;r.clues=SEC.mine.clues}}
   (mu.cl||[]).forEach((on,i)=>{if(MU.clues[i])MU.clues[i].on=!!on});MU.dg=mu.dg?[mu.dg[0]/10,mu.dg[1]/10]:null;
   for(const e of mu.ev||[])if(e[0]>N.lastMev){N.lastMev=e[0];
     if(e[1]==='t'){const v=e.slice(2).map(x=>x/10);tracer(new THREE.Vector3(v[0],v[1],v[2]),new THREE.Vector3(v[3],v[4],v[5]));bangAt(v[0],v[2])}
     else if(e[1]==='s'){const a=byPid(e[2]);if(a)a.stabT=.35}
     else if(e[1]==='g'){const a=byPid(e[2]),t=byPid(e[3]);if(a&&t)setTimeout(()=>giveFx(a,t,e[4]),120)}}}
-function muState(){const P={};for(const[k,r]of Object.entries(W.mrec))P[k]=[MR[r.mr],r.al,r.mi,r.alive,r.gun,r.clues,r.blind*10|0,r.kf];
-  return{P,cl:MU.clues.map(c=>c.on?1:0),dg:MU.dg?MU.dg.map(v=>v*10|0):null,cs:W.game?.seed|0,ev:(W.mev||[]).slice(-6)}}
+function muState(){const P={},rv=!!W.game?.res;secHost();for(const[k,r]of Object.entries(W.mrec))P[k]=[rv?MR[r.mr]:0,r.al,r.mi,r.alive,r.gun,rv?r.clues:0,r.blind*10|0,r.kf];
+  return{P,rv:rv?1:null,sk:rv?null:SEC.out,hk:SEC.pub,cl:MU.clues.map(c=>c.on?1:0),dg:MU.dg?MU.dg.map(v=>v*10|0):null,cs:W.game?.seed|0,ev:(W.mev||[]).slice(-6)}}
 // ---- actions du joueur ----
 function nearClue(){const p=W.player;let bi=-1,bd=1.4;MU.clues.forEach((c,i)=>{if(!c.on)return;const d=dist(p,c);if(d<bd){bd=d;bi=i}});return bi}
 const nearGun=()=>MU.dg&&Math.hypot(W.player.x-MU.dg[0],W.player.z-MU.dg[1])<1.7;
@@ -1446,7 +1464,7 @@ function murderShoot(){const p=W.player,r=myRec();if(!p||!p.alive||!r||W.fire>0)
   const end=best?new THREE.Vector3(best.x,best.y+1.25,best.z):o.clone().addScaledVector(d,wall?wall.distance:60);
   tracer(handPos(p),end);bang(.7);
   const shot={k:++W.shotK,t:best?pidOf(best):null,e:[end.x*10|0,end.y*10|0,end.z*10|0]};W.myShot=shot;if(!W.net||W.net.host)murderShot(p,shot.t)}
-function murderHud(p){const r=myRec()||{mr:'i',clues:0,gun:0,blind:0,al:0},A=participants(),m=r.mr==='m';
+function murderHud(p){const r=myRec()||{mr:'i',clues:0,gun:0,blind:0,al:0},A=participants(),m=r.mr==='m',known=!W.net||W.net.host||!!SEC.mine||!!W.game?.res;
   $('tH').textContent=A.filter(a=>a.alive).length;$('tC').textContent=A.filter(a=>!a.alive).length;
   $('mis').textContent=`${r.clues}/5`;$('alive').textContent=MU.clues.filter(c=>c.on).length;
   $('cross').hidden=!p.alive;$('hpw').hidden=true;$('susb').hidden=m||!p.alive;$('susb').classList.toggle('sus',false);$('eye').style.display='none';$('gad').hidden=!p.alive;
@@ -1461,7 +1479,7 @@ function murderHud(p){const r=myRec()||{mr:'i',clues:0,gun:0,blind:0,al:0},A=par
     $('gNoise').classList.toggle('off',!r.gun||W.fire>0||r.blind>0);$('gNoiseN').textContent='';$('gNoiseI').style.width=r.gun?(100-W.fire/2.5*100)+'%':(r.clues/5*100)+'%'}
   let pr='';if(p.alive){if(m){if(W.kf){const t=stabTarget();if(t)pr=`Clic  Poignarder ${aliasOf(recOf(t))}`}}else if(nearClue()>=0)pr='E  Ramasser l\'indice';else if(nearGun()&&!r.gun)pr='E  Ramasser le pistolet'}
   $('prompt').hidden=!pr;$('prompt').textContent=pr;$('prompt').style.borderLeftColor=m?'#ff4a3d':'';
-  $('center').innerHTML=W.roleT>0&&p.alive?(m?`<span style="color:#ff5a4a">Tu es le meurtrier</span><small>Personne ne le sait. Sors ton couteau (${K('gest')}) quand personne ne regarde.</small>`:r.mr==='d'?`Tu es innocent, et armé<small>Trouve le meurtrier et abats-le. Ne tire pas sur un innocent.</small>`:`Tu es innocent<small>Survis, ramasse des indices et observe les autres.</small>`):(W.grace>0?`Préparation · ${Math.ceil(W.grace)}`:'')}
+  $('center').innerHTML=W.roleT>0&&p.alive&&!known?'Tirage des rôles…':W.roleT>0&&p.alive?(m?`<span style="color:#ff5a4a">Tu es le meurtrier</span><small>Personne ne le sait. Sors ton couteau (${K('gest')}) quand personne ne regarde.</small>`:r.mr==='d'?`Tu es innocent, et armé<small>Trouve le meurtrier et abats-le. Ne tire pas sur un innocent.</small>`:`Tu es innocent<small>Survis, ramasse des indices et observe les autres.</small>`):(W.grace>0?`Préparation · ${Math.ceil(W.grace)}`:'')}
 
 /* ---------- Son ---------- */
 let AC=null;
@@ -1719,7 +1737,7 @@ function openLobby(){show('lobby');W.state='lobby';setTimeout(()=>{hubPub();rend
 async function joinGame(code,host){
   const nick=(SET.nick||'Joueur').slice(0,16);
   code=(code||'').toUpperCase().replace(/[^A-Z]/g,'');if(code.length!==4){lmsg('Le code fait 4 lettres');return}
-  lmsg('Connexion…');
+  lmsg('Connexion…');await secInit();
   let nr;try{nr=await NET.room.join('disguise-'+code.toLowerCase())}catch(e){lmsg('Impossible de rejoindre la partie ('+(e.code||'erreur')+')');return}
   W.net={nr,code,host,me:null,gid:null,acc:1,last:{},lastN:{},lastT:{},lastEv:0,lastKn:{},lastCk:{},lastGv:{},lastGp:{},lastMev:0,sawHost:host,myIndex:0};W.nick=nick;W.netRole='h';W.shotK=0;W.myShot=null;
   if(!host){const t0=Date.now();while(Date.now()-t0<4000&&!nr.peers().some(p=>p.presence?.host===1))await new Promise(r=>setTimeout(r,250));
@@ -1749,7 +1767,7 @@ function sendPresence(){
   const N=W.net;if(!N)return;const P=W.player,inGame=W.game&&P&&['play','pause','end'].includes(W.state);
   const pr={n:W.nick,r:W.netRole,host:N.host?1:null,gid:N.gid,
     p:inGame?[P.x*100|0,P.z*100|0,P.heading*100|0,P.speed*10|0,emCode(P.emote),P.y*100|0,P.alive?1:0]:null,
-    m:inGame?P.mi:null,sr:inGame?(P.susRate|0):null,sh:inGame?W.myShot:null,nz:inGame?W.myNoise:null,pt:inGame&&P.prop!=null?P.prop:null,tn:inGame?W.myTaunt:null,kf:inGame&&W.mode==='murder'&&W.kf?1:null,kn:inGame?W.myKn:null,ck:inGame?W.myCk:null,gv:inGame?W.myGv:null,gp:inGame?W.myGp:null,md:N.host?W.selMode:null,g:N.host?hostState():null,va:VC.want?1:null,vm:VC.on?1:null};
+    m:inGame?P.mi:null,sr:inGame?(P.susRate|0):null,sh:inGame?W.myShot:null,nz:inGame?W.myNoise:null,pt:inGame&&P.prop!=null?P.prop:null,tn:inGame?W.myTaunt:null,kf:inGame&&W.mode==='murder'&&W.kf?1:null,kn:inGame?W.myKn:null,ck:inGame?W.myCk:null,gv:inGame?W.myGv:null,gp:inGame?W.myGp:null,md:N.host?W.selMode:null,g:N.host?hostState():null,va:VC.want?1:null,vm:VC.on?1:null,pk:SEC.pub};
   N.nr.presence(pr).catch(()=>{});
 }
 const STC={patrol:0,inspect:1,chase:2,search:3,noise:4},STN=['patrol','inspect','chase','search','noise'];
@@ -1769,7 +1787,7 @@ function hostStart(){
   const peers=N.nr.peers().filter(p=>p.presence?.n),humanHunters=peers.filter(p=>p.presence.r==='c').length;
   W.mode=W.selMode;const M=MODES[W.mode];clearAgents();
   Object.assign(W,{mistakes:0,maxM:W.mode==='prop'?999:CFG.maxM,elapsed:0,duration:M.dur,grace:W.testGrace??M.grace,panics:[],endT:0,ev:[],evK:0,game:{ph:'play',id:Math.random().toString(36).slice(2,8),res:null,seed:Math.random()*1e9|0}});
-  N.gid=W.game.id;N.last={};N.lastN={};N.lastT={};N.lastKn={};N.lastCk={};N.lastGv={};N.lastGp={};W.shotK=0;W.myShot=null;
+  secReset();N.gid=W.game.id;N.last={};N.lastN={};N.lastT={};N.lastKn={};N.lastCk={};N.lastGv={};N.lastGp={};W.shotK=0;W.myShot=null;
   if(W.mode==='murder')murderSetup(peers);
   else if(W.mode==='prop'){spawnWorldProps(W.game.seed)} // Prop Hunt : uniquement des joueurs
   else{spawnCrowd(CFG.npc);if(!humanHunters)spawnAIHunters(CFG.hunters)}
@@ -1777,7 +1795,7 @@ function hostStart(){
   spawnLocal(W.mode==='murder'?'x':W.netRole);show('hud');W.state='play';audio();lock();sendPresence();
 }
 function clientStart(g){
-  const N=W.net;W.mode=MODES[g.md]?g.md:'disguise';clearAgents();N.gid=g.id;N.last={};N.lastN={};N.lastT={};N.lastEv=Math.max(0,...(g.ev||[]).map(e=>e[0]));N.lastKn={};N.lastCk={};N.lastGv={};N.lastGp={};N.lastMev=Math.max(0,...(g.mu?.ev||[]).map(e=>e[0]));W.shotK=0;W.myShot=null;
+  secReset();const N=W.net;W.mode=MODES[g.md]?g.md:'disguise';clearAgents();N.gid=g.id;N.last={};N.lastN={};N.lastT={};N.lastEv=Math.max(0,...(g.ev||[]).map(e=>e[0]));N.lastKn={};N.lastCk={};N.lastGv={};N.lastGp={};N.lastMev=Math.max(0,...(g.mu?.ev||[]).map(e=>e[0]));W.shotK=0;W.myShot=null;
   W.duration=g.du||MODES[W.mode].dur;if(W.mode==='prop')spawnWorldProps(g.sd);if(W.mode==='murder'&&g.mu){spawnClues(g.mu.cs);applyMu(g.mu);setAmbience(true)}
   Object.assign(W,{game:{ph:'play',id:g.id},mistakes:g.mis,maxM:g.mx,elapsed:W.duration-g.t/10,grace:g.gr/10,panics:[],endT:0});
   g.mod.forEach((mi,i)=>{const a=makeAgent('npc',appearance(),NPC_MODELS[mi]||NPC_MODELS[0]);a.idx=i;a.puppet=true;a.x=g.npc[i*5]/10;a.z=g.npc[i*5+1]/10;a.heading=g.npc[i*5+2]/100;W.npcs.push(a)});
