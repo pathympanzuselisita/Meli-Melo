@@ -2,6 +2,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 
 const PORT = process.env.PORT || 10000;
@@ -9,9 +10,43 @@ const ROOT = __dirname;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.glb': 'model/gltf-binary', '.json': 'application/json', '.txt': 'text/plain; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp', '.ico': 'image/x-icon' };
 const PUBLIC = new Set(['index.html']); // fichiers servis à la racine ; le dossier avatars/ est servi en entier
 
+// Badge PGU : le launcher Play Games Universe ouvre le jeu avec #pgu=<badge signé>. On vérifie ici sa signature
+// (clé publique Ed25519 du launcher) et on renvoie au jeu le pseudo, la photo et les amis (identifiants PGU).
+const PGU_URL = (process.env.PGU_URL || 'https://playgamesuniverse.netlify.app').replace(/\/+$/, '');
+const PGU_HOSTS = [PGU_URL, 'https://playgamesuniverse.netlify.app', 'https://pathysgaminguniverse.netlify.app'];
+let pguKey = null;
+function pguPublicKey() {
+  if (!pguKey) pguKey = fetch(`${PGU_URL}/api/public-key`, { signal: AbortSignal.timeout(10000) })
+    .then(r => { if (!r.ok) throw new Error('clé PGU : HTTP ' + r.status); return r.json(); })
+    .then(j => crypto.createPublicKey({ key: Buffer.from(j.key, 'base64'), format: 'der', type: 'spki' }))
+    .catch(e => { pguKey = null; throw e; });
+  return pguKey;
+}
+async function pguVerify(token) {
+  const [p, s] = String(token || '').split('.');
+  if (!p || !s || p.length > 8000 || s.length > 200) return null;
+  const key = await pguPublicKey();
+  if (!crypto.verify(null, Buffer.from(p), key, Buffer.from(s, 'base64url'))) return null;
+  let c; try { c = JSON.parse(Buffer.from(p, 'base64url').toString()); } catch { return null; }
+  if (c.iss !== 'pgu' || c.aud !== 'melimelo' || !(c.exp * 1000 > Date.now()) || typeof c.sub !== 'string' || typeof c.name !== 'string') return null;
+  const avatar = typeof c.avatar === 'string' && c.avatar.length <= 300 && PGU_HOSTS.some(h => c.avatar.startsWith(h + '/api/avatar/')) ? c.avatar : null;
+  const friends = Array.isArray(c.friends) ? c.friends.filter(x => typeof x === 'string' && x.length <= 64).slice(0, 300) : [];
+  return { id: c.sub.slice(0, 64), name: c.name.slice(0, 16), avatar, friends };
+}
+
 const server = http.createServer((req, res) => {
   let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   if (p === '/healthz') { res.writeHead(200); return res.end('ok'); }
+  if (p === '/pgu' && req.method === 'POST') { // vérification du badge PGU
+    let body = '';
+    req.on('data', d => { body += d; if (body.length > 10000) req.destroy(); });
+    req.on('end', async () => {
+      let r = null; try { r = await pguVerify(JSON.parse(body).t); } catch {}
+      res.writeHead(r ? 200 : 401, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify(r || { error: 'Badge PGU invalide ou expiré' }));
+    });
+    return;
+  }
   if (p === '/') p = '/index.html';
   const rel = p.slice(1);
   const ok = PUBLIC.has(rel) || (/^(avatars|logos)\/[\w.-]+$/.test(rel));
