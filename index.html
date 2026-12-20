@@ -1897,14 +1897,14 @@ queueMicrotask(()=>renderFriends());
 $('t-settings').append($('settings'));
 const SET=Object.assign({nick:'',vvol:1,sens:1,inv:false,fov:60,shadow:Q0.shadow,qual:'auto',map:true,vol:.8},SAVED0);if(typeof SET.qual!=='string'||!QP[SET.qual]&&SET.qual!=='auto')SET.qual='auto';
 if(!SET.nick)SET.nick='Joueur-'+(Math.random()*9000+1000|0);
-/* Launcher PGU (Pathy's Gaming Universe) : il ouvre le jeu avec #pseudo=…&amis=… dans l'adresse */
+/* Launcher PGU (Play Games Universe) : il ouvre le jeu avec #pseudo=…&amis=… dans l'adresse */
 const PGU_URL='https://pathysgaminguniverse.netlify.app';
 (()=>{const h=new URLSearchParams(location.hash.slice(1)),n=(h.get('pseudo')||'').trim().slice(0,16);if(!n)return;
   SET.nick=n;SET.pgu=n;SET.pguFr=(h.get('amis')||'').split(',').map(x=>x.trim().slice(0,16)).filter(Boolean).slice(0,100);
   try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}})();
 function renderFriends(){const box=$('frBox');box.textContent='';const mk=(t,c,txt)=>{const e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e};
-  const go=mk('a','btn pgu-go','Ouvrir Pathy\'s Gaming Universe');go.href=PGU_URL+'/?connect=melimelo';if(window.claude?.use){go.target='_blank';go.rel='noopener'}
-  if(!SET.pgu){const e=mk('div','empty');e.append(mk('b',null,'Retrouve tes amis avec le launcher'),mk('p',null,'Lance Méli-Mélo depuis Pathy\'s Gaming Universe : ton pseudo PGU et tes amis PGU apparaîtront ici. Pour jouer ensemble, crée une partie et partage son code de 4 lettres.'),go);box.append(e);return}
+  const go=mk('a','btn pgu-go','Ouvrir Play Games Universe');go.href=PGU_URL+'/?connect=melimelo';if(window.claude?.use){go.target='_blank';go.rel='noopener'}
+  if(!SET.pgu){const e=mk('div','empty');e.append(mk('b',null,'Retrouve tes amis avec le launcher'),mk('p',null,'Lance Méli-Mélo depuis Play Games Universe : ton pseudo PGU et tes amis PGU apparaîtront ici. Pour jouer ensemble, crée une partie et partage son code de 4 lettres.'),go);box.append(e);return}
   const head=mk('div','pgu-head');head.append(mk('span',null,'Profil PGU'),mk('b',null,SET.pgu));box.append(head);
   const fr=SET.pguFr||[];
   if(!fr.length){const e=mk('div','empty');e.append(mk('b',null,'Pas encore d\'amis PGU'),mk('p',null,'Ajoute tes amis depuis ton profil sur le launcher, puis relance Méli-Mélo depuis le launcher.'),go);box.append(e);return}
