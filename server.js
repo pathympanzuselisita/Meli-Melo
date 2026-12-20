@@ -58,6 +58,10 @@ wss.on('connection', ws => {
     } else if (m.t === 'pres' && room && m.p && typeof m.p === 'object' && (name !== 'melimelo-hub' || raw.length <= 8192)) {
       room.get(id).p = m.p;
       broadcast(room, { t: 'pres', id, p: m.p }, id);
+    } else if (m.t === 'sig' && room && typeof m.to === 'string' && m.d && typeof m.d === 'object' && raw.length <= 32768) {
+      // Chat vocal (Murder) : messages de connexion WebRTC transmis à un seul joueur du même salon
+      const c = room.get(m.to);
+      if (c && c.ws.readyState === 1) c.ws.send(JSON.stringify({ t: 'sig', from: id, d: m.d }));
     }
   });
   ws.on('close', () => {

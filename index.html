@@ -354,6 +354,10 @@ kbd{align-self:start;background:color-mix(in srgb,var(--sc,var(--vio)) 30%,trans
 .fchip i{width:8px;height:8px;border-radius:50%;background:#6b6880}.fchip i.on{background:var(--lime);box-shadow:0 0 8px var(--lime)}
 .fbtn{padding:5px 12px;font:700 14px 'Barlow Condensed',sans-serif;letter-spacing:.06em;text-transform:uppercase;background:var(--pink);color:#fff;border:0;cursor:pointer}.fbtn:disabled{background:rgba(255,255,255,.12);color:#9f9ab8;cursor:default}
 .flist.pgu li>span.on{color:var(--lime)}.flist.pgu li>span.off{color:#8a85a3}.flist.pgu .fbtn{margin-left:12px}
+.lvc{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:14px 0 0;padding:12px 14px;max-width:820px;background:rgba(255,61,74,.1);border:1px solid rgba(255,61,74,.35);border-left:4px solid #ff3d4a;position:relative}
+.lvc span{font:500 14px Barlow,sans-serif;color:#f1dfe3;flex:1;min-width:220px}.lvc #vcB.on{background:#ff3d4a;border-color:#ff3d4a;color:#fff}
+.lvc i{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--lime);transition:width .08s}
+#gMic.on{border-bottom-color:var(--lime)}#gMic.on small{color:var(--lime)}#gMic i{background:var(--lime)}#gMic.off small{color:#ff8a8a}
 #home{overflow:hidden;background:radial-gradient(80% 80% at 50% 40%,#2a1660,#120a2a 70%)}#home>:not(.blobs){position:relative}
 #title{overflow:hidden;background:radial-gradient(80% 80% at 50% 40%,#2a1660,#120a2a 70%)}#title>h1,#title>button{position:relative}
 #loading{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:16px;overflow:hidden;
@@ -450,7 +454,8 @@ kbd{align-self:start;background:color-mix(in srgb,var(--sc,var(--vio)) 30%,trans
       <p class="qinfo" id="qInfo"></p>
       <label class="row">Mini-carte<input type="checkbox" id="sMap"></label></section>
     <section><h3>Audio</h3>
-      <label class="row">Volume général<input type="range" id="sVol" min="0" max="1" step="0.05"><output id="oVol"></output></label></section>
+      <label class="row">Volume général<input type="range" id="sVol" min="0" max="1" step="0.05"><output id="oVol"></output></label>
+      <label class="row">Volume des voix (Murder)<input type="range" id="sVvol" min="0" max="1.5" step="0.05"><output id="oVvol"></output></label></section>
     <section><h3>Touches</h3>
       <p class="qinfo">Clique sur une touche, puis appuie sur la nouvelle. Échap annule.</p>
       <div class="keys" id="kbList"></div>
@@ -472,6 +477,7 @@ kbd{align-self:start;background:color-mix(in srgb,var(--sc,var(--vio)) 30%,trans
       <div class="team th"><div class="thead"><b id="thH">Cachés</b><small id="nH">0 joueur</small></div><ul id="listH"></ul><button class="btn" id="joinH">Rejoindre les cachés</button></div>
       <div class="team tc" id="teamC"><div class="thead"><b>Chasseurs</b><small id="nC">0 joueur</small></div><ul id="listC"></ul><button class="btn" id="joinC">Rejoindre les chasseurs</button></div>
     </div>
+    <div class="lvc" id="lvc" hidden><button class="btn" id="vcB" type="button">🎙️ Activer le micro</button><span id="vcN">Chat vocal de proximité : plus tu es près d'un joueur, plus tu l'entends. Mets un casque pour éviter l'écho.</span><i id="vcL"></i></div>
     <div class="lfoot"><button class="cta" id="launch">Lancer la partie</button><span id="wait" class="note">En attente de l'hôte…</span></div>
     <div class="lfr" id="lfr" hidden><b>Inviter des amis PGU</b><div id="lfrList"></div></div>
     <p class="note" id="lnote">Donne le code à tes amis. Sans chasseur humain, 3 chasseurs ordinateur traquent les cachés.</p>
@@ -497,6 +503,7 @@ kbd{align-self:start;background:color-mix(in srgb,var(--sc,var(--vio)) 30%,trans
   <div class="hGad" id="gad">
     <div class="gd" id="gCopy"><kbd id="gCopyK">X</kbd><b id="gCopyB">Copier</b><small id="gCopyS">Apparence</small><span id="gCopyN"></span><i id="gCopyI"></i></div>
     <div class="gd" id="gLock" hidden><kbd>G</kbd><b>Figer</b><small id="gLockS">Libre</small><i id="gLockI" style="width:0"></i></div>
+    <div class="gd" id="gMic" hidden><kbd id="gMicK">M</kbd><b>Micro</b><small id="gMicS">Coupé</small><i id="gMicI" style="width:0"></i></div>
     <div class="gd" id="gNoise"><kbd id="gNoiseK">R</kbd><b id="gNoiseB">Bruit</b><small id="gNoiseS">Distraction</small><span id="gNoiseN">3</span><i id="gNoiseI"></i></div>
   </div>
   <div id="prompt" hidden></div>
@@ -556,8 +563,8 @@ function detectTier(){let gpu='';try{const c=document.createElement('canvas').ge
   return'high'}
 const SAVED0=(()=>{try{return JSON.parse(localStorage.getItem('disguise-set')||'{}')}catch(e){return{}}})();
 /* Touches modifiables : action -> touche physique (e.code). Les gestionnaires lisent la touche « par défaut » de l'action. */
-const KB_DEF={up:'KeyW',down:'KeyS',left:'KeyA',right:'KeyD',run:'ShiftLeft',jump:'Space',use:'KeyE',gest:'KeyF',copy:'KeyX',noise:'KeyR',sit:'KeyC',talk:'KeyT',orient:'KeyV',freeze:'KeyG',pause:'KeyP'};
-const KB_NAMES={up:'Avancer',down:'Reculer',left:'Aller à gauche',right:'Aller à droite',run:'Courir',jump:'Sauter',use:'Interagir : téléphone, devenir l\'objet, ramasser',gest:'Geste : coucou, provoquer, sortir le couteau',copy:'Disguise : copier l\'apparence',noise:'Disguise : bruit · Prop Hunt : tourner l\'objet',sit:'Disguise : s\'asseoir',talk:'Disguise : parler',orient:'Prop Hunt : bloquer l\'orientation',freeze:'Prop Hunt : figer l\'objet',pause:'Pause'};
+const KB_DEF={up:'KeyW',down:'KeyS',left:'KeyA',right:'KeyD',run:'ShiftLeft',jump:'Space',use:'KeyE',gest:'KeyF',copy:'KeyX',noise:'KeyR',sit:'KeyC',talk:'KeyT',orient:'KeyV',freeze:'KeyG',mic:'KeyM',pause:'KeyP'};
+const KB_NAMES={up:'Avancer',down:'Reculer',left:'Aller à gauche',right:'Aller à droite',run:'Courir',jump:'Sauter',use:'Interagir : téléphone, devenir l\'objet, ramasser',gest:'Geste : coucou, provoquer, sortir le couteau',copy:'Disguise : copier l\'apparence',noise:'Disguise : bruit · Prop Hunt : tourner l\'objet',sit:'Disguise : s\'asseoir',talk:'Disguise : parler',orient:'Prop Hunt : bloquer l\'orientation',freeze:'Prop Hunt : figer l\'objet',mic:'Murder : activer / couper le micro',pause:'Pause'};
 const KB=Object.assign({},KB_DEF);for(const[a,c]of Object.entries(SAVED0.kb||{}))if(a in KB_DEF&&typeof c==='string'&&c.length<24)KB[a]=c;
 let KB_REV={},KB_LAY=null;
 function kbRebuild(){KB_REV={};for(const a in KB)KB_REV[KB[a]]=KB_DEF[a];for(const a in KB_DEF)if(!(KB_DEF[a]in KB_REV))KB_REV[KB_DEF[a]]='-'}
@@ -1586,13 +1593,13 @@ function mockRoom(){ // salle simulée pour tester à plusieurs fenêtres hors d
   const id=Math.random().toString(36).slice(2,12);
   return{join:async name=>{const bc=new BroadcastChannel('mock-'+name),peers=new Map();let mine={};
     const self=()=>({peer:id,isMe:true,sameTab:true,by:null,kind:'viewer',guest:false,presence:mine,updatedAt:Date.now()});peers.set(id,self());
-    bc.onmessage=e=>{const m=e.data;if(m.type==='pres')peers.set(m.peer,{peer:m.peer,isMe:false,sameTab:false,by:null,kind:'viewer',guest:false,presence:m.presence,updatedAt:Date.now()});if(m.type==='bye')peers.delete(m.peer)};
+    const sigH=[];bc.onmessage=e=>{const m=e.data;if(m.type==='sig'){if(m.to===id)for(const f of sigH)f(m.from,m.d);return}if(m.type==='pres')peers.set(m.peer,{peer:m.peer,isMe:false,sameTab:false,by:null,kind:'viewer',guest:false,presence:m.presence,updatedAt:Date.now()});if(m.type==='bye')peers.delete(m.peer)};
     const iv=setInterval(()=>{for(const[k,v]of peers)if(k!==id&&Date.now()-v.updatedAt>12000)peers.delete(k)},1000);
     addEventListener('beforeunload',()=>bc.postMessage({type:'bye',peer:id}));
     return{name,presence:async patch=>{mine={...mine,...patch};for(const k in mine)if(mine[k]===null)delete mine[k];peers.set(id,self());bc.postMessage({type:'pres',peer:id,presence:mine})},
-      peers:()=>[...peers.values()],onPeers:()=>()=>{},connected:()=>true,leave:async()=>{clearInterval(iv);bc.postMessage({type:'bye',peer:id});bc.close()}}}}}
+      peers:()=>[...peers.values()],onPeers:()=>()=>{},connected:()=>true,signal:(to,d)=>bc.postMessage({type:'sig',to,from:id,d}),onSignal:f=>sigH.push(f),leave:async()=>{clearInterval(iv);bc.postMessage({type:'bye',peer:id});bc.close()}}}}}
 function wsRoom(){ // salle en ligne via le serveur du jeu (hébergement Render ou autre)
-  return{join:name=>new Promise((res,rej)=>{const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');let id=null,mine={},alive=true;const peers=new Map();
+  return{join:name=>new Promise((res,rej)=>{const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');let id=null,mine={},alive=true;const peers=new Map(),sigH=[];
     const self=()=>({peer:id,isMe:true,sameTab:true,by:null,kind:'viewer',guest:false,presence:mine,updatedAt:Date.now()});
     const send=m=>{if(ws.readyState===1)ws.send(JSON.stringify(m))};
     ws.onopen=()=>send({t:'join',room:name});
@@ -1601,7 +1608,8 @@ function wsRoom(){ // salle en ligne via le serveur du jeu (hébergement Render 
     ws.onmessage=e=>{const m=JSON.parse(e.data);
       if(m.t==='hello'){id=m.id;peers.set(id,self());for(const[k,v]of Object.entries(m.peers))peers.set(k,{peer:k,isMe:false,sameTab:false,by:null,kind:'viewer',guest:false,presence:v,updatedAt:Date.now()});
         res({name,presence:async patch=>{mine={...mine,...patch};for(const k in mine)if(mine[k]===null)delete mine[k];peers.set(id,self());send({t:'pres',p:mine})},
-          peers:()=>[...peers.values()],onPeers:()=>()=>{},connected:()=>alive,leave:async()=>{alive=false;try{ws.close()}catch(e){}}})}
+          peers:()=>[...peers.values()],onPeers:()=>()=>{},connected:()=>alive,signal:(to,d)=>send({t:'sig',to,d}),onSignal:f=>sigH.push(f),leave:async()=>{alive=false;try{ws.close()}catch(e){}}})}
+      else if(m.t==='sig'){for(const f of sigH)f(m.from,m.d)}
       else if(m.t==='pres'&&m.id!==id)peers.set(m.id,{peer:m.id,isMe:false,sameTab:false,by:null,kind:'viewer',guest:false,presence:m.p,updatedAt:Date.now()});
       else if(m.t==='bye')peers.delete(m.id)};
     setTimeout(()=>{if(!id){try{ws.close()}catch(e){}rej(Object.assign(new Error('ws'),{code:'délai dépassé'}))}},10000)})}}
@@ -1611,6 +1619,58 @@ const SELF_HOST=!window.claude?.use&&!/[?&]mock/.test(location.search)&&location
   NET.room=r;for(const id of['create','joinB','code']){$(id).classList.remove('btnskel');if(r)$(id).classList.add('handoff')}$('create').disabled=$('joinB').disabled=!r;$('netDot').classList.toggle('on',!!r);
   $('onote').hidden=!!r;if(!r)$('onote').textContent='Le jeu en ligne est indisponible pour le moment. Réessaie dans un instant.';setTimeout(hubStart,0)})();
 const lmsg=t=>$('lmsg').textContent=t;
+/* ---------- Chat vocal de proximité (Murder uniquement) ----------
+   Connexions WebRTC directes entre joueurs du salon (le serveur ne relaie que la mise en relation).
+   Le volume de chaque voix dépend de la distance entre les personnages ; les morts ne parlent plus. */
+const VC={want:false,on:false,stream:null,pcs:new Map(),room:null,an:null,buf:null,ok:()=>!!(W.net&&W.selMode==='murder'&&W.net.nr.signal)};
+const ICE=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}];
+async function vcToggle(){if(!VC.ok())return;
+  if(!VC.stream){if(!navigator.mediaDevices?.getUserMedia){vcMsg('Ton navigateur ne permet pas le micro ici');return}
+    try{VC.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}catch(e){vcMsg('Micro refusé : autorise-le dans ton navigateur pour parler');return}
+    audio();const tr=VC.stream.getAudioTracks()[0];for(const v of VC.pcs.values())vcSetTrack(v);
+    if(AC){const src=AC.createMediaStreamSource(VC.stream);VC.an=AC.createAnalyser();VC.an.fftSize=256;VC.buf=new Uint8Array(VC.an.fftSize);src.connect(VC.an)}}
+  VC.on=!VC.on;vcMute();sendPresence();vcUI();if(W.state==='play')toast(VC.on?'Micro activé : les joueurs proches t\'entendent':'Micro coupé')}
+function vcMsg(t){if(W.state==='play')toast(t);else $('vcN').textContent=t}
+function myAliveVc(){return !(W.game&&W.player&&['play','pause','end'].includes(W.state))||W.player.alive}
+function vcMute(){const t=VC.stream?.getAudioTracks()[0];if(t)t.enabled=VC.on&&myAliveVc()}
+function vcSetTrack(v){const t=VC.stream?.getAudioTracks()[0]||null,tr=v.pc.getTransceivers()[0];if(tr){tr.direction='sendrecv';tr.sender.replaceTrack(t).catch(()=>{})}}
+function vcPeer(id,offer){let v=VC.pcs.get(id);if(v)return v;const pc=new RTCPeerConnection({iceServers:ICE});v={pc,q:[],g:null,pan:null,el:null};VC.pcs.set(id,v);
+  if(offer){pc.addTransceiver('audio',{direction:'sendrecv'});vcSetTrack(v)}
+  pc.onicecandidate=e=>{if(e.candidate)VC.room?.signal(id,{c:e.candidate.toJSON()})};
+  pc.ontrack=e=>{audio();if(!AC)return;const st=e.streams[0]||new MediaStream([e.track]);const el=new Audio();el.srcObject=st;el.muted=true;el.play().catch(()=>{});
+    const src=AC.createMediaStreamSource(st),g=AC.createGain();g.gain.value=0;src.connect(g);let out=g;if(AC.createStereoPanner){v.pan=AC.createStereoPanner();g.connect(v.pan);out=v.pan}out.connect(MG);v.el=el;v.g=g;
+    v.an=AC.createAnalyser();v.an.fftSize=256;src.connect(v.an)};
+  pc.onconnectionstatechange=()=>{if(['failed','closed'].includes(pc.connectionState))vcDrop(id)};return v}
+function vcDrop(id){const v=VC.pcs.get(id);if(!v)return;VC.pcs.delete(id);try{v.pc.close()}catch(e){}try{v.g?.disconnect();v.pan?.disconnect()}catch(e){}if(v.el)v.el.srcObject=null}
+async function vcSignal(nr,from,d){if(nr!==VC.room)return;try{
+  if(d.sdp){const offer=d.sdp.type==='offer';if(offer&&VC.pcs.has(from)&&VC.pcs.get(from).pc.signalingState!=='stable')vcDrop(from);const v=vcPeer(from,false);
+    await v.pc.setRemoteDescription(d.sdp);for(const c of v.q.splice(0))await v.pc.addIceCandidate(c).catch(()=>{});
+    if(offer){vcSetTrack(v);await v.pc.setLocalDescription(await v.pc.createAnswer());nr.signal(from,{sdp:v.pc.localDescription.toJSON()})}}
+  else if(d.c){const v=VC.pcs.get(from);if(!v)return;if(v.pc.remoteDescription)await v.pc.addIceCandidate(d.c).catch(()=>{});else v.q.push(d.c)}}catch(e){console.warn('voix',e)}}
+function vcStop(){for(const id of[...VC.pcs.keys()])vcDrop(id);VC.room=null;VC.want=false;VC.on=false;if(VC.stream){for(const t of VC.stream.getTracks())t.stop();VC.stream=null;VC.an=null}vcUI()}
+const _vcd=new THREE.Vector3();
+function vcLevel(an,buf){if(!an)return 0;an.getByteTimeDomainData(buf);let m=0;for(let i=0;i<buf.length;i+=4)m=Math.max(m,Math.abs(buf[i]-128));return Math.min(1,m/50)}
+let vcT=0;
+function vcTick(dt){const want=VC.ok()&&['lobby','play','pause','end'].includes(W.state);
+  if(!want){if(VC.room||VC.stream)vcStop();return}
+  const nr=W.net.nr;if(VC.room!==nr){vcStop();VC.room=nr;if(!nr._vc){nr._vc=1;nr.onSignal((f,d)=>vcSignal(nr,f,d))}}
+  if(!VC.want){VC.want=true;sendPresence();vcUI()}
+  vcMute();const me=W.net.me;
+  if((vcT-=dt)<=0){vcT=.5;const live=new Set();
+    for(const p of nr.peers()){if(p.sameTab||!p.presence?.va)continue;live.add(p.peer);if(!VC.pcs.has(p.peer)&&me&&me<p.peer){const v=vcPeer(p.peer,true);v.pc.createOffer().then(o=>v.pc.setLocalDescription(o)).then(()=>nr.signal(p.peer,{sdp:v.pc.localDescription.toJSON()})).catch(()=>vcDrop(p.peer))}}
+    for(const id of[...VC.pcs.keys()])if(!live.has(id))vcDrop(id)}
+  // volume selon la distance (salon : tout le monde s'entend)
+  const inGame=W.game&&W.player&&['play','pause','end'].includes(W.state),P=W.player;let rx=1,rz=0;
+  if(inGame){camera.getWorldDirection(_vcd);const l=Math.hypot(_vcd.x,_vcd.z)||1;rx=-_vcd.z/l;rz=_vcd.x/l}
+  for(const[id,v]of VC.pcs){if(!v.g)continue;let vol=1,pan=0;
+    if(inGame){const a=W.remotes.get(id);if(!a||a.alive===false)vol=0;else{const dx=a.x-P.x,dz=a.z-P.z,d=Math.hypot(dx,dz);vol=d<2.5?1:d>20?0:Math.pow(1-(d-2.5)/17.5,1.6);pan=d>.5?(dx*rx+dz*rz)/d*.8:0}}
+    v.g.gain.setTargetAtTime(vol*SET.vvol,AC.currentTime,.08);if(v.pan)v.pan.pan.setTargetAtTime(pan,AC.currentTime,.08)}
+  const lv=VC.on&&myAliveVc()?vcLevel(VC.an,VC.buf):0;$('gMicI').style.width=lv*100+'%';$('vcL').style.width=lv*100+'%'}
+function vcUI(){const ok=VC.ok();$('lvc').hidden=!ok&&!(W.net&&W.selMode==='murder');$('vcB').disabled=!ok;
+  if(W.net&&W.selMode==='murder'&&!W.net.nr.signal)$('vcN').textContent='Chat vocal indisponible ici : joue sur le site du jeu pour l\'utiliser.';
+  $('vcB').textContent=VC.on?'🎙️ Micro activé ('+K('mic')+')':'🎙️ Activer le micro ('+K('mic')+')';$('vcB').classList.toggle('on',VC.on);
+  const mg=$('gMic');mg.hidden=!(ok&&W.mode==='murder');$('gMicK').textContent=K('mic');const dead=!myAliveVc();$('gMicS').textContent=dead?'Mort : muet':VC.on?'Activé':'Coupé';mg.classList.toggle('on',VC.on&&!dead);mg.classList.toggle('off',!VC.on||dead)}
+
 /* ---------- Amis PGU : qui est en ligne, invitations ----------
    Les joueurs venus du launcher rejoignent une salle commune « melimelo-hub » et y publient leur pseudo PGU,
    leur statut et les invitations envoyées (pseudo du destinataire + code de la partie). Une invitation n'est
@@ -1652,7 +1712,7 @@ async function joinGame(code,host){
     if(!nr.peers().some(p=>p.presence?.host===1)){await nr.leave().catch(()=>{});W.net=null;lmsg('Aucune partie ouverte avec ce code');return}}
   lmsg('');$('codeV').textContent=code;setRole('h');openLobby();sendPresence();
 }
-function leaveNet(){const N=W.net;if(!N)return;W.net=null;N.nr.presence({p:null,g:null,host:null}).catch(()=>{});N.nr.leave().catch(()=>{})}
+function leaveNet(){const N=W.net;if(!N)return;vcStop();W.net=null;N.nr.presence({p:null,g:null,host:null}).catch(()=>{});N.nr.leave().catch(()=>{})}
 function setRole(r){W.netRole=r;$('joinH').disabled=r==='h';$('joinC').disabled=r==='c';if(W.net)sendPresence()}
 function renderLobby(peers){
   const N=W.net,list=peers.filter(p=>p.presence?.n).sort((a,b)=>(b.presence.host|0)-(a.presence.host|0));
@@ -1674,7 +1734,7 @@ function sendPresence(){
   const N=W.net;if(!N)return;const P=W.player,inGame=W.game&&P&&['play','pause','end'].includes(W.state);
   const pr={n:W.nick,r:W.netRole,host:N.host?1:null,gid:N.gid,
     p:inGame?[P.x*100|0,P.z*100|0,P.heading*100|0,P.speed*10|0,emCode(P.emote),P.y*100|0,P.alive?1:0]:null,
-    m:inGame?P.mi:null,sr:inGame?(P.susRate|0):null,sh:inGame?W.myShot:null,nz:inGame?W.myNoise:null,pt:inGame&&P.prop!=null?P.prop:null,tn:inGame?W.myTaunt:null,kf:inGame&&W.mode==='murder'&&W.kf?1:null,kn:inGame?W.myKn:null,ck:inGame?W.myCk:null,gp:inGame?W.myGp:null,md:N.host?W.selMode:null,g:N.host?hostState():null};
+    m:inGame?P.mi:null,sr:inGame?(P.susRate|0):null,sh:inGame?W.myShot:null,nz:inGame?W.myNoise:null,pt:inGame&&P.prop!=null?P.prop:null,tn:inGame?W.myTaunt:null,kf:inGame&&W.mode==='murder'&&W.kf?1:null,kn:inGame?W.myKn:null,ck:inGame?W.myCk:null,gp:inGame?W.myGp:null,md:N.host?W.selMode:null,g:N.host?hostState():null,va:VC.want?1:null,vm:VC.on?1:null};
   N.nr.presence(pr).catch(()=>{});
 }
 const STC={patrol:0,inspect:1,chase:2,search:3,noise:4},STN=['patrol','inspect','chase','search','noise'];
@@ -1798,9 +1858,10 @@ addEventListener('keydown',e=>{if(!KB_WAIT)return;e.preventDefault();e.stopImmed
   KB[a]=e.code;KB_WAIT=null;kbSave();if(other)toast?.(`${KB_NAMES[other]} passe sur ${K(other)}`)},true);
 $('kbReset').onclick=()=>{Object.assign(KB,KB_DEF);KB_WAIT=null;kbSave()};
 queueMicrotask(()=>renderKeys());
+$('vcB').onclick=()=>vcToggle();
 queueMicrotask(()=>renderFriends());
 $('t-settings').append($('settings'));
-const SET=Object.assign({nick:'',sens:1,inv:false,fov:60,shadow:Q0.shadow,qual:'auto',map:true,vol:.8},SAVED0);if(typeof SET.qual!=='string'||!QP[SET.qual]&&SET.qual!=='auto')SET.qual='auto';
+const SET=Object.assign({nick:'',vvol:1,sens:1,inv:false,fov:60,shadow:Q0.shadow,qual:'auto',map:true,vol:.8},SAVED0);if(typeof SET.qual!=='string'||!QP[SET.qual]&&SET.qual!=='auto')SET.qual='auto';
 if(!SET.nick)SET.nick='Joueur-'+(Math.random()*9000+1000|0);
 /* Launcher PGU (Pathy's Gaming Universe) : il ouvre le jeu avec #pseudo=…&amis=… dans l'adresse */
 const PGU_URL='https://pathysgaminguniverse.netlify.app';
@@ -1816,10 +1877,10 @@ function renderFriends(){const box=$('frBox');box.textContent='';const mk=(t,c,t
   const ul=mk('ul','flist pgu');ul.setAttribute('aria-label','Amis PGU');
   for(const n of fr){const li=mk('li');const av=mk('b',null,n[0].toUpperCase());av.style.setProperty('--h',[...n].reduce((a,c)=>a+c.charCodeAt(0)*37,0)%360);const st=HUB.on.get(n.toLowerCase());li.append(av,mk('strong',null,n),mk('span',st?'on':'off',st?ST_TXT[st]:HUB.r?'Hors ligne':'Ami PGU'));if(HUB.r)li.append(invBtn(n,st));ul.append(li)}
   box.append(ul,mk('p','pgu-note',HUB.r?'Clique sur Inviter : une partie est créée si besoin, et ton ami reçoit l\'invitation dans son jeu.':'Pour jouer ensemble : crée une partie et envoie-leur le code de 4 lettres.'),go)}
-const SF=[['sNick','nick','text'],['sSens','sens','num'],['sInv','inv','bool'],['sFov','fov','num'],['sShadow','shadow','bool'],['sQual','qual','text'],['sMap','map','bool'],['sVol','vol','num']];
+const SF=[['sNick','nick','text'],['sSens','sens','num'],['sInv','inv','bool'],['sFov','fov','num'],['sShadow','shadow','bool'],['sQual','qual','text'],['sMap','map','bool'],['sVol','vol','num'],['sVvol','vvol','num']];
 function applySet(){camera.fov=+SET.fov;camera.updateProjectionMatrix();setQuality();
   $('map').style.display=SET.map?'':'none';if(MG)MG.gain.value=+SET.vol;$('meName').textContent=SET.nick;
-  $('oSens').textContent=(+SET.sens).toFixed(1);$('oFov').textContent=SET.fov+'°';$('oVol').textContent=Math.round(SET.vol*100)+' %';
+  $('oSens').textContent=(+SET.sens).toFixed(1);$('oFov').textContent=SET.fov+'°';$('oVol').textContent=Math.round(SET.vol*100)+' %';$('oVvol').textContent=Math.round(SET.vvol*100)+' %';
   try{localStorage.setItem('disguise-set',JSON.stringify(SET))}catch(e){}}
 for(const[id,k,t]of SF){const el=$(id);if(t==='bool')el.checked=!!SET[k];else el.value=SET[k];
   el.addEventListener(t==='text'?'change':'input',()=>{if(k==='qual'){SET.qual=el.value;const q=QP[el.value==='auto'?TIER:el.value];SET.shadow=q.shadow;$('sShadow').checked=q.shadow;AQ.pr=q.pr;return applySet()}SET[k]=t==='bool'?el.checked:t==='num'?+el.value:(el.value.trim().slice(0,16)||SET.nick);if(t==='text'){el.value=SET[k];W.nick=SET[k]}applySet()})}
@@ -1902,6 +1963,7 @@ cv.addEventListener('mousedown',e=>{if(W.state!=='play')return;if(!document.poin
 addEventListener('mousemove',e=>{if(W.state!=='play')return;if(document.pointerLockElement===cv||(e.buttons&1)){cam.yaw-=e.movementX*.0025*SET.sens;cam.pitch=clamp(cam.pitch+e.movementY*.002*SET.sens*(SET.inv?-1:1),-.15,1.2)}});
 addEventListener('wheel',e=>{cam.dist=clamp(cam.dist+e.deltaY*.004,2.5,9)},{passive:true});
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'||KB_WAIT)return;const code=kv(e.code);keys[code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(code))e.preventDefault();
+  if(code==='KeyM'&&!e.repeat&&VC.ok())vcToggle();
   if(W.state!=='play'||!W.player)return;const p=W.player;
   if(W.mode==='murder'){if(p.alive&&!e.repeat){if(code==='KeyF'&&myRec()?.mr==='m'){W.kf=!W.kf;toast(W.kf?'Couteau sorti : attention, il se voit':'Couteau rangé')}if(code==='KeyE')murderPick()}}
   else if(W.role!=='c'&&p.alive&&!e.repeat&&W.mode==='prop'){
@@ -1925,10 +1987,10 @@ $('resume').onclick=resume;holdBtn($('quit'),900,toMenu);$('menuB').onclick=toMe
 $('again').onclick=()=>{if(!W.net)start();else if(W.net.host){W.game=null;sendPresence();backToLobby()}};
 
 /* ---------- Boucle ---------- */
-let last=performance.now(),fr=0;
+let last=performance.now(),fr=0,vcUIk=0;
 const coverEls=[$('title'),$('home')];
 function frame(now){requestAnimationFrame(frame);if(coverEls.some(e=>!e.hidden)){last=now;return}const dt=Math.min(.05,(now-last)/1000);last=now;autoQuality(dt);
-  if(W.net)netTick(dt);
+  if(W.net)netTick(dt);vcTick(dt);if(++vcUIk%15===0)vcUI();
   const auth=!W.net||W.net.host,live=W.state==='play'||(W.net&&W.state==='pause'&&W.game);
   if(live&&W.player){W.time+=dt;
     if(auth){if(W.grace>0)W.grace-=dt;else W.elapsed+=dt}
@@ -1955,7 +2017,7 @@ function frame(now){requestAnimationFrame(frame);if(coverEls.some(e=>!e.hidden))
 const TIPS=[`Astuce : en Disguise, copie l'apparence d'un passant avec ${K('copy')}`,`Astuce : en Prop Hunt, ${K('freeze')} fige ton objet sur place`,'Astuce : en Murder, ramasse 5 indices pour obtenir un pistolet','Astuce : en Prop Hunt, tirer sur un faux objet coûte de la vie au chasseur','Astuce : règle la qualité graphique dans les paramètres','Astuce : change tes touches dans les paramètres'];
 let tipI=Math.random()*TIPS.length|0;const tipT=setInterval(()=>{const t=$('ltip');if(!t)return clearInterval(tipT);t.style.opacity=0;setTimeout(()=>{t.textContent=TIPS[tipI++%TIPS.length];t.style.opacity=1},300)},2600);$('ltip').textContent=TIPS[tipI++%TIPS.length];
 loadAssets().catch(e=>{console.warn('Personnages 3D indisponibles, retour aux formes simples',e);REAL=false}).finally(()=>{toMenu();show('title');const L=$('loading');L.classList.add('done');setTimeout(()=>L.remove(),600);clearInterval(tipT);const tl=$('tLogo');tl.classList.replace('idle','intro');setTimeout(()=>tl.classList.replace('intro','idle'),1300);$('startB').focus();requestAnimationFrame(frame)});
-window.__W=W;W.cam=cam;W.canSee=canSee;W.sim=n=>{for(let i=0;i<n;i++){W.time+=.05;W.npcs.forEach(a=>updateNPC(a,.05));physics()}};window.__start=start;W.humanShoot=humanShoot;W.camera=camera;W.aimPose=aimPose;W.animate=animate;W.hostState=hostState;W.setLook=setLook;W.lookTarget=lookTarget;W.copyLook=copyLook;W.throwNoise=throwNoise;W.SET=SET;W.PROPS=PROPS;W.PT=PT;W.becomeProp=becomeProp;W.propLook=propLook;W.doTaunt=doTaunt;W.setProp=setProp;W.MU=MU;W.myRec=myRec;W.byPid=byPid;W.pidOf=pidOf;W.participants=participants;W.murderPick=murderPick;W.stabTarget=stabTarget;
+window.__W=W;W.vc=VC;W.cam=cam;W.canSee=canSee;W.sim=n=>{for(let i=0;i<n;i++){W.time+=.05;W.npcs.forEach(a=>updateNPC(a,.05));physics()}};window.__start=start;W.humanShoot=humanShoot;W.camera=camera;W.aimPose=aimPose;W.animate=animate;W.hostState=hostState;W.setLook=setLook;W.lookTarget=lookTarget;W.copyLook=copyLook;W.throwNoise=throwNoise;W.SET=SET;W.PROPS=PROPS;W.PT=PT;W.becomeProp=becomeProp;W.propLook=propLook;W.doTaunt=doTaunt;W.setProp=setProp;W.MU=MU;W.myRec=myRec;W.byPid=byPid;W.pidOf=pidOf;W.participants=participants;W.murderPick=murderPick;W.stabTarget=stabTarget;
 }
 </script>
 </body>
