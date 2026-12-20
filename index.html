@@ -804,7 +804,7 @@ function aimPose(a,R){
   pointBone(B.L_Forearm,B.L_Hand,v(fx*.75+rx*.7,py+.04,fz*.75+rz*.7),w)}
 
 /* ---------- Agents ---------- */
-const W={agents:[],npcs:[],hunters:[],player:null,time:0,state:'loading',mistakes:0,maxM:8,duration:180,elapsed:0,grace:0,panics:[],tracers:[],locked:false,endT:0,hiders:[],remotes:new Map(),role:'h',fire:0,net:null,game:null,fx:[],pings:[],noiseN:3,noiseCd:0,copyCd:0,noiseK:0,myNoise:null,mode:'disguise',selMode:'disguise',bots:[],ev:[],evK:0,tauntK:0,tauntCd:0,autoT:40,myTaunt:null,propCd:0,rotLock:false,mrec:{},mev:[],mevK:0,kf:false,knK:0,ckK:0,gpK:0,myKn:null,myCk:null,myGp:null,roleT:0,stabCd:0};
+const W={agents:[],npcs:[],hunters:[],player:null,time:0,state:'loading',mistakes:0,maxM:8,duration:180,elapsed:0,grace:0,panics:[],tracers:[],locked:false,endT:0,hiders:[],remotes:new Map(),role:'h',fire:0,net:null,game:null,fx:[],pings:[],noiseN:3,noiseCd:0,copyCd:0,noiseK:0,myNoise:null,gvK:0,mode:'disguise',selMode:'disguise',bots:[],ev:[],evK:0,tauntK:0,tauntCd:0,autoT:40,myTaunt:null,propCd:0,rotLock:false,mrec:{},mev:[],mevK:0,kf:false,knK:0,ckK:0,gpK:0,myKn:null,myCk:null,myGv:null,myGp:null,roleT:0,stabCd:0};
 function makeAgent(kind,ap,modelName){
   const hl=kind==='hunter'||HUNTER_MODELS.includes(modelName);
   const name=modelName||(hl?pick(HUNTER_MODELS):nextModel());
@@ -1270,7 +1270,7 @@ function setGadgets(){const P=W.mode==='prop',M=W.mode==='murder';$('gLock').hid
   $('tHL').textContent=M?'En vie':'Cachés';$('tCL').textContent=M?'Morts':'Chasseurs';$('gCopyK').textContent=P?K('use'):K('copy');$('gCopyB').textContent=P?'Objet':'Copier';$('gCopyS').textContent=P?'Se transformer':'Apparence';
   $('gNoiseK').textContent=P?K('gest'):K('noise');$('gNoiseB').textContent=P?'Provoquer':'Bruit';$('gNoiseS').textContent=P?'Son moqueur':'Distraction';
   $('iA').textContent=M?'Indices':P?'Tirs ratés':'Bavures';$('iB').textContent=M?'Indices sur la carte':P?'Objets sur la carte':'Passants';$('stML').textContent=M?'Morts':P?'Tirs sur de faux objets':'Bavures';
-  if(M){$('gCopyK').textContent=K('use');$('gCopyB').textContent='Ramasser';$('gCopyS').textContent='Indices · arme'}
+  if(M){$('gCopyK').textContent=K('use');$('gCopyB').textContent='Ramasser';$('gCopyS').textContent='Indices · donner'}
   $('hpw').style.borderLeftColor=W.role==='c'?'var(--org)':'var(--blue)'}
 function propHud(p){
   $('gCopyN').textContent=W.propCd>0?Math.ceil(W.propCd):'';$('gCopy').classList.toggle('off',W.propCd>0);$('gCopyI').style.width=(100-W.propCd/2*100)+'%';
@@ -1304,8 +1304,9 @@ const aliasOf=r=>ALIAS[r?.al]??'?';
 // indices : petits papiers lumineux
 const CLUE_G={p:new THREE.BoxGeometry(.26,.02,.19),h:new THREE.SphereGeometry(.3,12,8)};
 const CLUE_M={p:new THREE.MeshStandardMaterial({color:'#fff3cf',emissive:'#ffd36b',emissiveIntensity:1.2}),h:new THREE.MeshBasicMaterial({color:'#ffd36b',transparent:true,opacity:.16,depthWrite:false})};
+const CLUE_N=5; // 5 indices sur la carte, pas un de plus : il faut tous les réunir pour obtenir un pistolet
 function spawnClues(seed){for(const c of MU.clues)scene.remove(c.m);MU.clues=[];const R=srand(seed+7);
-  for(let k=0;MU.clues.length<22&&k<2000;k++){const x=-37+R()*74,z=-37+R()*74;if(blocked(x,z,.7)||MU.clues.some(c=>Math.hypot(c.x-x,c.z-z)<5))continue;
+  for(let k=0;MU.clues.length<CLUE_N&&k<4000;k++){const x=-37+R()*74,z=-37+R()*74;if(blocked(x,z,.7)||MU.clues.some(c=>Math.hypot(c.x-x,c.z-z)<(k<2500?18:6)))continue;
     const m=new THREE.Group(),p=new THREE.Mesh(CLUE_G.p,CLUE_M.p),h=new THREE.Mesh(CLUE_G.h,CLUE_M.h);p.position.y=.4;p.rotation.x=.4;h.position.y=.4;m.add(p,h);m.position.set(x,0,z);scene.add(m);MU.clues.push({x,z,m,on:true})}}
 function gunMesh(){const g=new THREE.Group(),m=mat('#1b1d21');for(const[w,h,d,y,z]of[[.034,.042,.2,0,0],[.03,.11,.045,-.065,-.055]]){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(0,y,z);o.castShadow=true;g.add(o)}return g}
 function groundGun(){const g=new THREE.Group(),p=gunMesh();p.scale.setScalar(2.2);p.position.y=.3;p.rotation.x=Math.PI/2;g.add(p);
@@ -1335,16 +1336,16 @@ function deathFx(a){const m=new THREE.Mesh(new THREE.CircleGeometry(.9,22),new T
 function clearMurder(){for(const c of MU.clues)scene.remove(c.m);MU.clues=[];for(const d of MU.decals){scene.remove(d.m);d.m.geometry.dispose()}MU.decals=[];
   if(MU.dgMesh){scene.remove(MU.dgMesh);MU.dgMesh=null}MU.dg=null;W.mrec={};setAmbience(false)}
 // ---- hôte : mise en place et arbitrage ----
-function murderSetup(peers){const N=W.net,hum=peers.map(p=>p.sameTab?N.me:p.peer),nb=clamp(8-hum.length,2,7);
+function murderSetup(peers){const N=W.net,hum=peers.map(p=>p.sameTab?N.me:p.peer),nb=0; // Murder : uniquement des joueurs, pas de personnage ordinateur
   const models=[...NPC_MODELS.keys()].sort(()=>Math.random()-.5),al=[...ALIAS.keys()].sort(()=>Math.random()-.5);
   const pids=[...hum,...Array.from({length:nb},(_,i)=>'#'+i)];W.mrec={};
   pids.forEach((id,k)=>W.mrec[id]={mr:'i',al:al[k%al.length],mi:models[k%models.length],alive:1,gun:0,clues:0,blind:0,kf:0});
-  const mPid=hum.length>=2||Math.random()<.5?pick(hum):pick(pids.filter(x=>x[0]==='#'));W.mrec[mPid].mr='m';
+  const mPid=pick(hum);W.mrec[mPid].mr='m';
   const dPid=pick(pids.filter(x=>x!==mPid));W.mrec[dPid].mr='d';W.mrec[dPid].gun=1;
   for(let i=0;i<nb;i++){const a=makeAgent('npc',appearance(),NPC_MODELS[W.mrec['#'+i].mi]);a.idx=i;place(a,spawnPoint());W.npcs.push(a)}
   spawnClues(W.game.seed);MU.dg=null;MU.respawn=0;W.mev=[];W.mevK=0;setAmbience(true)}
 function murderKill(v,k,how){const r=recOf(v);if(!r||!r.alive)return;r.alive=0;r.kf=0;v.alive=false;v.deadT=0;v.emote=null;if(v.seat||v.seatT)freeSeat(v);leaveGroup(v);
-  if(k)v.hitFrom={x:k.x,z:k.z};if(r.gun){r.gun=0;MU.dg=[v.x,v.z]}deathFx(v);
+  if(k)v.hitFrom={x:k.x,z:k.z};if(r.gun){r.gun=0;MU.dg=[v.x,v.z]}cluesBack(r);deathFx(v);
   if(k)for(const b of W.npcs){const br=recOf(b);if(!b.alive||b===k||!br)continue;const d=dist(b,k);
     if(d>16||segHits(b.x,b.z,k.x,k.z,0,1.4))continue;if(d>4&&Math.abs(wrap(Math.atan2(k.x-b.x,k.z-b.z)-b.heading))>1.7)continue;
     if(how==='knife')b.knows=k;if(!br.gun&&b.flee<=0){if(b.seat)standUp(b);b.flee=rand(3,5);b.fx=k.x;b.fz=k.z}}
@@ -1353,8 +1354,19 @@ function murderStab(s,tPid){const rs=recOf(s);if(!rs||rs.mr!=='m'||!rs.kf||!s.al
 function murderShot(s,tPid){const rs=recOf(s);if(!rs||!rs.gun||rs.blind>0||!s.alive)return;panicAt(s.x,s.z,s.x,s.z);const t=byPid(tPid);if(!t||!t.alive||t===s)return;
   const rt=recOf(t);if(!rt)return;murderKill(t,s,'shot');
   if(rt.mr!=='m'){rs.gun=0;MU.dg=[s.x,s.z];rs.blind=12}}
+// indices d'un joueur mort (ou donnés au meurtrier) : ils retournent à leur place sur la carte
+function cluesBack(r){let n=r.clues|0;r.clues=0;for(const c of MU.clues){if(n<=0)break;if(!c.on&&!c.used){c.on=true;n--}}}
+// donner ses indices au joueur visé (à portée) ; 5 réunis = un pistolet
+function giveClues(a,tPid){const r=recOf(a),t=byPid(tPid),rt=t&&recOf(t);if(!r||!rt||r.mr==='m'||!a.alive||!t.alive||t===a||r.clues<=0||dist(a,t)>3)return;
+  const n=r.clues;r.clues=0;W.mev.push([++W.mevK,'g',pidOf(a),tPid,n]);if(W.mev.length>10)W.mev.shift();
+  if(rt.mr==='m'){rt.clues=n;cluesBack(rt);return}
+  if(rt.gun){r.clues=n;return}
+  rt.clues=Math.min(5,rt.clues+n);if(rt.clues>=5){rt.gun=1;rt.clues=0;for(const c of MU.clues)if(!c.on)c.used=true}
+  giveFx(a,t,n)}
+function giveFx(a,t,n){const me=W.player;if(t===me){const r=myRec();toast(r?.mr==='m'?`On t'a donné ${n} indice${n>1?'s':''} : ils retournent sur la carte`:r?.gun?`On t'a donné ${n} indice${n>1?'s':''} : 5 réunis, tu reçois un pistolet`:`On t'a donné ${n} indice${n>1?'s':''} (${r?.clues|0}/5)`)}
+  else if(a===me)toast(`Tu as donné ${n} indice${n>1?'s':''}`)}
 function pickClue(a,i){const r=recOf(a),c=MU.clues[i];if(!r||r.mr==='m'||!a.alive||!c?.on||dist(a,c)>3)return;c.on=false;r.clues=Math.min(5,r.clues+1);
-  if(r.clues>=5&&!r.gun){r.gun=1;r.clues=0;if(a===W.player)toast('5 indices : tu reçois un pistolet')}}
+  if(r.clues>=5&&!r.gun){r.gun=1;r.clues=0;for(const c of MU.clues)if(!c.on)c.used=true;if(a===W.player)toast('5 indices : tu reçois un pistolet')}}
 function pickGun(a){const r=recOf(a);if(!MU.dg||!r||r.mr==='m'||r.gun||r.blind>0||!a.alive)return;if(Math.hypot(a.x-MU.dg[0],a.z-MU.dg[1])>3)return;r.gun=1;MU.dg=null}
 // ---- personnages ordinateur ----
 function crowdAt(u){return participants().filter(o=>o!==u&&o.alive&&dist(o,u)<9).length}
@@ -1396,7 +1408,7 @@ function murderTick(dt){const host=!W.net||W.net.host;W.roleT=Math.max(0,(W.role
     if(!r.alive&&a.alive){a.alive=false;a.deadT=0;a.emote=null;if(a.seat||a.seatT)freeSeat(a);deathFx(a);if(a===W.player){ring.visible=false;W.kf=false;toast('Tu es mort. Tu regardes la fin de la partie.')}}
     if(a!==W.player){if(!a.mlabel)a.mlabel=label2(aliasOf(r));a.mlabel.visible=a.alive&&!!W.player&&dist(a,W.player)<20;a.mlabel.position.set(a.x,a.y+2.12,a.z)}}
   if(host){for(const k in W.mrec){const r=W.mrec[k];if(r.blind>0)r.blind=Math.max(0,r.blind-dt)}
-    MU.respawn+=dt;if(MU.respawn>15){MU.respawn=0;const off=MU.clues.filter(c=>!c.on);if(MU.clues.length-off.length<8&&off.length)pick(off).on=true}}
+  }
   for(const c of MU.clues){c.m.visible=c.on;if(c.on){c.m.children[0].rotation.y+=dt*1.6;c.m.position.y=Math.sin(W.time*2.2+c.x)*.06}}
   if(MU.dg){if(!MU.dgMesh){MU.dgMesh=groundGun();scene.add(MU.dgMesh)}MU.dgMesh.visible=true;MU.dgMesh.position.set(MU.dg[0],0,MU.dg[1]);MU.dgMesh.children[0].rotation.z+=dt*1.5}
   else if(MU.dgMesh)MU.dgMesh.visible=false;
@@ -1406,19 +1418,21 @@ function applyMu(mu){if(!mu)return;const N=W.net;
   (mu.cl||[]).forEach((on,i)=>{if(MU.clues[i])MU.clues[i].on=!!on});MU.dg=mu.dg?[mu.dg[0]/10,mu.dg[1]/10]:null;
   for(const e of mu.ev||[])if(e[0]>N.lastMev){N.lastMev=e[0];
     if(e[1]==='t'){const v=e.slice(2).map(x=>x/10);tracer(new THREE.Vector3(v[0],v[1],v[2]),new THREE.Vector3(v[3],v[4],v[5]));bangAt(v[0],v[2])}
-    else if(e[1]==='s'){const a=byPid(e[2]);if(a)a.stabT=.35}}}
+    else if(e[1]==='s'){const a=byPid(e[2]);if(a)a.stabT=.35}
+    else if(e[1]==='g'){const a=byPid(e[2]),t=byPid(e[3]);if(a&&t)setTimeout(()=>giveFx(a,t,e[4]),120)}}}
 function muState(){const P={};for(const[k,r]of Object.entries(W.mrec))P[k]=[MR[r.mr],r.al,r.mi,r.alive,r.gun,r.clues,r.blind*10|0,r.kf];
   return{P,cl:MU.clues.map(c=>c.on?1:0),dg:MU.dg?MU.dg.map(v=>v*10|0):null,cs:W.game?.seed|0,ev:(W.mev||[]).slice(-6)}}
 // ---- actions du joueur ----
 function nearClue(){const p=W.player;let bi=-1,bd=1.4;MU.clues.forEach((c,i)=>{if(!c.on)return;const d=dist(p,c);if(d<bd){bd=d;bi=i}});return bi}
 const nearGun=()=>MU.dg&&Math.hypot(W.player.x-MU.dg[0],W.player.z-MU.dg[1])<1.7;
-function stabTarget(){const p=W.player;let best=null,bd=1.9;const fx=Math.sin(cam.yaw),fz=Math.cos(cam.yaw);
+function stabTarget(range=1.9){const p=W.player;let best=null,bd=range;const fx=Math.sin(cam.yaw),fz=Math.cos(cam.yaw);
   for(const a of participants()){if(a===p||!a.alive)continue;const dx=a.x-p.x,dz=a.z-p.z,d=Math.hypot(dx,dz);if(d>bd||(dx*fx+dz*fz)/(d||1)<.45)continue;bd=d;best=a}return best}
 function murderPick(){const p=W.player,r=myRec(),host=!W.net||W.net.host;if(!r||!p.alive)return;
   if(r.mr==='m'){toast('Le meurtrier ne ramasse rien');return}
   const ci=nearClue();if(ci>=0){W.myCk={k:++W.ckK,i:ci};if(host)pickClue(p,ci);else MU.clues[ci].on=false;toast(`Indice ramassé (${Math.min(5,r.clues+1)}/5)`);return}
+  const tg=stabTarget(2.6);if(tg&&r.clues>0){if(recOf(tg)?.gun){toast('Ce joueur a déjà un pistolet : garde tes indices');return}const tp=pidOf(tg);W.myGv={k:++W.gvK,t:tp};if(host)giveClues(p,tp);return}
   if(nearGun()){if(r.gun){toast('Tu as déjà un pistolet');return}if(r.blind>0){toast('Tu es encore sonné');return}W.myGp={k:++W.gpK};if(host)pickGun(p);toast('Pistolet ramassé');return}
-  toast('Rien à ramasser ici')}
+  toast(r.clues>0?'Rien à ramasser : vise un joueur proche pour lui donner tes indices':'Rien à ramasser ici')}
 function murderAttack(){const p=W.player;if(!W.kf){toast('Sors ton couteau avec F');return}if(W.stabCd>0)return;if(W.grace>0){toast('Attends la fin de la préparation');return}
   W.stabCd=1;p.stabT=.35;playSwish();const t=stabTarget();W.myKn={k:++W.knK,t:t?pidOf(t):null};if((!W.net||W.net.host)&&t)murderStab(p,pidOf(t))}
 function murderShoot(){const p=W.player,r=myRec();if(!p||!p.alive||!r||W.fire>0)return;
@@ -1436,7 +1450,7 @@ function murderHud(p){const r=myRec()||{mr:'i',clues:0,gun:0,blind:0,al:0},A=par
   $('tH').textContent=A.filter(a=>a.alive).length;$('tC').textContent=A.filter(a=>!a.alive).length;
   $('mis').textContent=`${r.clues}/5`;$('alive').textContent=MU.clues.filter(c=>c.on).length;
   $('cross').hidden=!p.alive;$('hpw').hidden=true;$('susb').hidden=m||!p.alive;$('susb').classList.toggle('sus',false);$('eye').style.display='none';$('gad').hidden=!p.alive;
-  $('hint').textContent=m?`${K('gest')} sortir / ranger le couteau · Clic poignarder · ${KMOVE()} bouger · ${K('run')} courir · Échap pause`:`${K('use')} ramasser · Clic tirer si tu es armé · ${KMOVE()} bouger · ${K('run')} courir · Échap pause`;
+  $('hint').textContent=m?`${K('gest')} sortir / ranger le couteau · Clic poignarder · ${KMOVE()} bouger · ${K('run')} courir · Échap pause`:`${K('use')} ramasser, ou donner tes indices au joueur visé · Clic tirer si tu es armé · ${KMOVE()} bouger · ${K('run')} courir · Échap pause`;
   const blind=r.blind>0&&p.alive;$('blind').hidden=!blind;if(blind)$('blind').innerHTML=`Tu as abattu un innocent<small>Tu es sonné et tu as lâché ton arme · ${Math.ceil(r.blind)} s</small>`;
   $('slab').textContent=(p.alive?(m?'Meurtrier':r.gun?'Innocent armé':'Innocent'):'Mort')+' · '+aliasOf(r);$('slab').style.color=m&&p.alive?'#ff5a4a':'';
   $('sus').style.width=(r.clues/5*100)+'%';
@@ -1707,7 +1721,7 @@ async function joinGame(code,host){
   code=(code||'').toUpperCase().replace(/[^A-Z]/g,'');if(code.length!==4){lmsg('Le code fait 4 lettres');return}
   lmsg('Connexion…');
   let nr;try{nr=await NET.room.join('disguise-'+code.toLowerCase())}catch(e){lmsg('Impossible de rejoindre la partie ('+(e.code||'erreur')+')');return}
-  W.net={nr,code,host,me:null,gid:null,acc:1,last:{},lastN:{},lastT:{},lastEv:0,lastKn:{},lastCk:{},lastGp:{},lastMev:0,sawHost:host,myIndex:0};W.nick=nick;W.netRole='h';W.shotK=0;W.myShot=null;
+  W.net={nr,code,host,me:null,gid:null,acc:1,last:{},lastN:{},lastT:{},lastEv:0,lastKn:{},lastCk:{},lastGv:{},lastGp:{},lastMev:0,sawHost:host,myIndex:0};W.nick=nick;W.netRole='h';W.shotK=0;W.myShot=null;
   if(!host){const t0=Date.now();while(Date.now()-t0<4000&&!nr.peers().some(p=>p.presence?.host===1))await new Promise(r=>setTimeout(r,250));
     if(!nr.peers().some(p=>p.presence?.host===1)){await nr.leave().catch(()=>{});W.net=null;lmsg('Aucune partie ouverte avec ce code');return}}
   lmsg('');$('codeV').textContent=code;setRole('h');openLobby();sendPresence();
@@ -1726,15 +1740,16 @@ function renderLobby(peers){
       if(skel)for(let k=0;k<slots;k++){const li=document.createElement('li');li.className='skel';li.innerHTML=`<i style="--w:${[46,34,52,28][k%4]}%"></i>`;el.append(li)}
       else{rows.forEach(([id,nm,st,me],k)=>{const li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('span');li.className=(me?'me ':'')+(wasSkel||!prev.has(id)?'in':'');li.style.setProperty('--i',k);
           a.textContent=nm;b.textContent=st;li.append(a,b);el.append(li)});
-        for(let k=rows.length;k<slots;k++){const li=document.createElement('li');li.className='slot'+(wasSkel?' in':'');li.style.setProperty('--i',k);li.textContent=mur?'Personnage ordinateur':r==='c'&&!list.some(p=>p.presence.r==='c')&&k===0?'Chasseurs ordinateur si personne':'Place libre';el.append(li)}}}
+        for(let k=rows.length;k<slots;k++){const li=document.createElement('li');li.className='slot'+(wasSkel?' in':'');li.style.setProperty('--i',k);li.textContent=!mur&&W.selMode!=='prop'&&r==='c'&&!list.some(p=>p.presence.r==='c')&&k===0?'Chasseurs ordinateur si personne':'Place libre';el.append(li)}}}
     $(cnt).textContent=skel?'Connexion…':team.length+(team.length>1?' joueurs':' joueur')}
-  $('launch').hidden=!N.host;$('wait').hidden=N.host;$('launch').disabled=skel;
+  const nC=list.filter(p=>p.presence.r==='c').length,nH=list.length-nC,why=mur?(list.length<3?`Il faut au moins 3 joueurs pour Murder (${list.length}/3)`:''):W.selMode==='prop'?(!nC?'Il faut au moins un chasseur':!nH?'Il faut au moins un caché':''):'';
+  $('launch').hidden=!N.host;$('launch').disabled=skel||!!why;$('wait').hidden=N.host&&!why;$('wait').textContent=N.host?why:'En attente de l\'hôte…';
 }
 function sendPresence(){
   const N=W.net;if(!N)return;const P=W.player,inGame=W.game&&P&&['play','pause','end'].includes(W.state);
   const pr={n:W.nick,r:W.netRole,host:N.host?1:null,gid:N.gid,
     p:inGame?[P.x*100|0,P.z*100|0,P.heading*100|0,P.speed*10|0,emCode(P.emote),P.y*100|0,P.alive?1:0]:null,
-    m:inGame?P.mi:null,sr:inGame?(P.susRate|0):null,sh:inGame?W.myShot:null,nz:inGame?W.myNoise:null,pt:inGame&&P.prop!=null?P.prop:null,tn:inGame?W.myTaunt:null,kf:inGame&&W.mode==='murder'&&W.kf?1:null,kn:inGame?W.myKn:null,ck:inGame?W.myCk:null,gp:inGame?W.myGp:null,md:N.host?W.selMode:null,g:N.host?hostState():null,va:VC.want?1:null,vm:VC.on?1:null};
+    m:inGame?P.mi:null,sr:inGame?(P.susRate|0):null,sh:inGame?W.myShot:null,nz:inGame?W.myNoise:null,pt:inGame&&P.prop!=null?P.prop:null,tn:inGame?W.myTaunt:null,kf:inGame&&W.mode==='murder'&&W.kf?1:null,kn:inGame?W.myKn:null,ck:inGame?W.myCk:null,gv:inGame?W.myGv:null,gp:inGame?W.myGp:null,md:N.host?W.selMode:null,g:N.host?hostState():null,va:VC.want?1:null,vm:VC.on?1:null};
   N.nr.presence(pr).catch(()=>{});
 }
 const STC={patrol:0,inspect:1,chase:2,search:3,noise:4},STN=['patrol','inspect','chase','search','noise'];
@@ -1754,15 +1769,15 @@ function hostStart(){
   const peers=N.nr.peers().filter(p=>p.presence?.n),humanHunters=peers.filter(p=>p.presence.r==='c').length;
   W.mode=W.selMode;const M=MODES[W.mode];clearAgents();
   Object.assign(W,{mistakes:0,maxM:W.mode==='prop'?999:CFG.maxM,elapsed:0,duration:M.dur,grace:W.testGrace??M.grace,panics:[],endT:0,ev:[],evK:0,game:{ph:'play',id:Math.random().toString(36).slice(2,8),res:null,seed:Math.random()*1e9|0}});
-  N.gid=W.game.id;N.last={};N.lastN={};N.lastT={};N.lastKn={};N.lastCk={};N.lastGp={};W.shotK=0;W.myShot=null;
+  N.gid=W.game.id;N.last={};N.lastN={};N.lastT={};N.lastKn={};N.lastCk={};N.lastGv={};N.lastGp={};W.shotK=0;W.myShot=null;
   if(W.mode==='murder')murderSetup(peers);
-  else if(W.mode==='prop'){spawnWorldProps(W.game.seed);if(!humanHunters)spawnAIHunters(CFG.hunters);if(!peers.some(p=>p.presence.r!=='c'))spawnBots(4)}
+  else if(W.mode==='prop'){spawnWorldProps(W.game.seed)} // Prop Hunt : uniquement des joueurs
   else{spawnCrowd(CFG.npc);if(!humanHunters)spawnAIHunters(CFG.hunters)}
   N.myIndex=peers.filter(p=>p.presence.r==='c').findIndex(p=>p.sameTab);
   spawnLocal(W.mode==='murder'?'x':W.netRole);show('hud');W.state='play';audio();lock();sendPresence();
 }
 function clientStart(g){
-  const N=W.net;W.mode=MODES[g.md]?g.md:'disguise';clearAgents();N.gid=g.id;N.last={};N.lastN={};N.lastT={};N.lastEv=Math.max(0,...(g.ev||[]).map(e=>e[0]));N.lastKn={};N.lastCk={};N.lastGp={};N.lastMev=Math.max(0,...(g.mu?.ev||[]).map(e=>e[0]));W.shotK=0;W.myShot=null;
+  const N=W.net;W.mode=MODES[g.md]?g.md:'disguise';clearAgents();N.gid=g.id;N.last={};N.lastN={};N.lastT={};N.lastEv=Math.max(0,...(g.ev||[]).map(e=>e[0]));N.lastKn={};N.lastCk={};N.lastGv={};N.lastGp={};N.lastMev=Math.max(0,...(g.mu?.ev||[]).map(e=>e[0]));W.shotK=0;W.myShot=null;
   W.duration=g.du||MODES[W.mode].dur;if(W.mode==='prop')spawnWorldProps(g.sd);if(W.mode==='murder'&&g.mu){spawnClues(g.mu.cs);applyMu(g.mu);setAmbience(true)}
   Object.assign(W,{game:{ph:'play',id:g.id},mistakes:g.mis,maxM:g.mx,elapsed:W.duration-g.t/10,grace:g.gr/10,panics:[],endT:0});
   g.mod.forEach((mi,i)=>{const a=makeAgent('npc',appearance(),NPC_MODELS[mi]||NPC_MODELS[0]);a.idx=i;a.puppet=true;a.x=g.npc[i*5]/10;a.z=g.npc[i*5+1]/10;a.heading=g.npc[i*5+2]/100;W.npcs.push(a)});
@@ -1810,7 +1825,7 @@ function syncRemotes(peers){
       Object.assign(a,{puppet:true,peer:pe.peer,role,hider:role==='h',hp:100,nick:String(pr.n||'Joueur').slice(0,16)});
       if(role===W.role)a.label=label(a.nick,role==='c'?'#ffb39f':'#bfe3f0');
       if(W.mode==='prop'&&a.hider&&pr.pt!=null){a.x=pr.p[0]/100;a.z=pr.p[1]/100;setProp(a,pr.pt|0,true)}
-      W.remotes.set(pe.peer,a);if(a.hider&&N.host)W.hiders.push(a);if(pr.nz)N.lastN[pe.peer]=pr.nz.k;if(pr.sh)N.last[pe.peer]=pr.sh.k;if(pr.tn)N.lastT[pe.peer]=pr.tn.k;if(pr.kn)N.lastKn[pe.peer]=pr.kn.k;if(pr.ck)N.lastCk[pe.peer]=pr.ck.k;if(pr.gp)N.lastGp[pe.peer]=pr.gp.k}
+      W.remotes.set(pe.peer,a);if(a.hider&&N.host)W.hiders.push(a);if(pr.nz)N.lastN[pe.peer]=pr.nz.k;if(pr.sh)N.last[pe.peer]=pr.sh.k;if(pr.tn)N.lastT[pe.peer]=pr.tn.k;if(pr.kn)N.lastKn[pe.peer]=pr.kn.k;if(pr.ck)N.lastCk[pe.peer]=pr.ck.k;if(pr.gv)N.lastGv[pe.peer]=pr.gv.k;if(pr.gp)N.lastGp[pe.peer]=pr.gp.k}
     const q=pr.p;a.net=[q[0]/100,q[1]/100,q[2]/100,q[3]/10,q[4],q[5]/100];a.susRate=+pr.sr||0;
     if(!N.host&&a.alive&&q[6]===0){a.alive=false;a.deadT=0}
     if(W.mode!=='prop'&&a.hider&&a.alive&&pr.m!=null&&(pr.m|0)!==a.mi){setLook(a,pr.m|0);if(N.host)seenChanging(a)}
@@ -1822,11 +1837,12 @@ function syncRemotes(peers){
     if(W.mode==='murder'){if(N.host&&W.mrec[pe.peer])W.mrec[pe.peer].kf=pr.kf?1:0;
       if(pr.kn&&pr.kn.k>(N.lastKn[pe.peer]||0)){N.lastKn[pe.peer]=pr.kn.k;a.stabT=.35;if(N.host&&pr.kn.t)murderStab(a,pr.kn.t)}
       if(N.host&&pr.ck&&pr.ck.k>(N.lastCk[pe.peer]||0)){N.lastCk[pe.peer]=pr.ck.k;pickClue(a,pr.ck.i)}
+      if(N.host&&pr.gv&&pr.gv.k>(N.lastGv[pe.peer]||0)){N.lastGv[pe.peer]=pr.gv.k;giveClues(a,pr.gv.t)}
       if(N.host&&pr.gp&&pr.gp.k>(N.lastGp[pe.peer]||0)){N.lastGp[pe.peer]=pr.gp.k;pickGun(a)}}}
   for(const[k,a]of W.remotes)if(!seen.has(k)){scene.remove(a.mesh);if(a.label)scene.remove(a.label);if(a.mlabel)scene.remove(a.mlabel);if(W.mode==='murder'&&N.host&&W.mrec[k])W.mrec[k].alive=0;W.remotes.delete(k);W.agents=W.agents.filter(x=>x!==a);W.hiders=W.hiders.filter(x=>x!==a)}
 }
 function lobbyMode(){const m=W.selMode,N=W.net;$('lmodeV').textContent=MODES[m].name;$('lmodeI').src='logos/'+m+'.webp';$('lmodes').hidden=!N?.host;for(const b of $('lmodes').querySelectorAll('button'))b.classList.toggle('on',b.dataset.m===m);movePill($('lmodes'));
-  $('lnote').textContent=m==='murder'?'Les rôles sont tirés au sort au lancement : un meurtrier, un innocent armé, les autres innocents. Les places vides sont prises par des personnages ordinateur.':m==='prop'?'Donne le code à tes amis. Sans chasseur humain, 3 chasseurs ordinateur. Sans caché humain, 4 objets ordinateur se cachent sur la carte.':'Donne le code à tes amis. Sans chasseur humain, 3 chasseurs ordinateur traquent les cachés.'
+  $('lnote').textContent=m==='murder'?'Rôles tirés au sort : un meurtrier, un innocent armé, les autres innocents. 5 indices sont cachés sur la carte : réunis-les (ou échange-les en visant un joueur avec '+K('use')+') pour obtenir un pistolet. Au moins 3 joueurs.':m==='prop'?'Donne le code à tes amis. Il faut au moins un caché et un chasseur : pas de joueur ordinateur dans ce mode.':'Donne le code à tes amis. Sans chasseur humain, 3 chasseurs ordinateur traquent les cachés.'
 }
 function puppetStep(a,dt){
   if(!a.alive){deadAnim(a,dt);if(a.label)a.label.visible=false;return}
@@ -2017,7 +2033,7 @@ function frame(now){requestAnimationFrame(frame);if(coverEls.some(e=>!e.hidden))
 const TIPS=[`Astuce : en Disguise, copie l'apparence d'un passant avec ${K('copy')}`,`Astuce : en Prop Hunt, ${K('freeze')} fige ton objet sur place`,'Astuce : en Murder, ramasse 5 indices pour obtenir un pistolet','Astuce : en Prop Hunt, tirer sur un faux objet coûte de la vie au chasseur','Astuce : règle la qualité graphique dans les paramètres','Astuce : change tes touches dans les paramètres'];
 let tipI=Math.random()*TIPS.length|0;const tipT=setInterval(()=>{const t=$('ltip');if(!t)return clearInterval(tipT);t.style.opacity=0;setTimeout(()=>{t.textContent=TIPS[tipI++%TIPS.length];t.style.opacity=1},300)},2600);$('ltip').textContent=TIPS[tipI++%TIPS.length];
 loadAssets().catch(e=>{console.warn('Personnages 3D indisponibles, retour aux formes simples',e);REAL=false}).finally(()=>{toMenu();show('title');const L=$('loading');L.classList.add('done');setTimeout(()=>L.remove(),600);clearInterval(tipT);const tl=$('tLogo');tl.classList.replace('idle','intro');setTimeout(()=>tl.classList.replace('intro','idle'),1300);$('startB').focus();requestAnimationFrame(frame)});
-window.__W=W;W.vc=VC;W.cam=cam;W.canSee=canSee;W.sim=n=>{for(let i=0;i<n;i++){W.time+=.05;W.npcs.forEach(a=>updateNPC(a,.05));physics()}};window.__start=start;W.humanShoot=humanShoot;W.camera=camera;W.aimPose=aimPose;W.animate=animate;W.hostState=hostState;W.setLook=setLook;W.lookTarget=lookTarget;W.copyLook=copyLook;W.throwNoise=throwNoise;W.SET=SET;W.PROPS=PROPS;W.PT=PT;W.becomeProp=becomeProp;W.propLook=propLook;W.doTaunt=doTaunt;W.setProp=setProp;W.MU=MU;W.myRec=myRec;W.byPid=byPid;W.pidOf=pidOf;W.participants=participants;W.murderPick=murderPick;W.stabTarget=stabTarget;
+window.__W=W;W.vc=VC;W.MU=MU;W.cam=cam;W.canSee=canSee;W.sim=n=>{for(let i=0;i<n;i++){W.time+=.05;W.npcs.forEach(a=>updateNPC(a,.05));physics()}};window.__start=start;W.humanShoot=humanShoot;W.camera=camera;W.aimPose=aimPose;W.animate=animate;W.hostState=hostState;W.setLook=setLook;W.lookTarget=lookTarget;W.copyLook=copyLook;W.throwNoise=throwNoise;W.SET=SET;W.PROPS=PROPS;W.PT=PT;W.becomeProp=becomeProp;W.propLook=propLook;W.doTaunt=doTaunt;W.setProp=setProp;W.MU=MU;W.myRec=myRec;W.byPid=byPid;W.pidOf=pidOf;W.participants=participants;W.murderPick=murderPick;W.stabTarget=stabTarget;
 }
 </script>
 </body>
