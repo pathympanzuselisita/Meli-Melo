@@ -338,6 +338,9 @@ kbd{align-self:start;background:color-mix(in srgb,var(--sc,var(--vio)) 30%,trans
 @keyframes drop{0%{opacity:0;transform:translateY(-80px) scale(.7) rotate(-4deg)}100%{opacity:1;transform:none}}
 .clogo.go{animation:fly .6s cubic-bezier(.5,-.4,.7,.2) forwards!important}
 @keyframes fly{30%{transform:scale(1.08,.9)}100%{transform:translateY(-60vh) scale(.5) rotate(6deg);opacity:0}}
+.pgu-head{display:flex;align-items:baseline;gap:12px;margin:0 0 6px}.pgu-head span{font:600 13px Barlow,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--cyan)}.pgu-head b{font:700 26px 'Barlow Condensed',sans-serif}
+.flist.pgu li{border-style:solid;color:#fff}.flist.pgu b{animation:none;display:grid;place-items:center;font:700 18px 'Barlow Condensed',sans-serif;background:hsl(var(--h) 80% 58%);color:#1a0f33;border-radius:50%}.flist.pgu strong{font:600 17px Barlow,sans-serif}.flist.pgu li>span{color:var(--lime)}
+.pgu-note{color:#cfc8ee;margin:14px 0}.pgu-go{display:inline-flex;align-items:center;text-decoration:none;margin-top:12px}
 #home{overflow:hidden;background:radial-gradient(80% 80% at 50% 40%,#2a1660,#120a2a 70%)}#home>:not(.blobs){position:relative}
 #title{overflow:hidden;background:radial-gradient(80% 80% at 50% 40%,#2a1660,#120a2a 70%)}#title>h1,#title>button{position:relative}
 #loading{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:16px;overflow:hidden;
@@ -411,8 +414,7 @@ kbd{align-self:start;background:color-mix(in srgb,var(--sc,var(--vio)) 30%,trans
   </div>
   <div class="tab" id="t-friends" hidden>
     <h2>Amis</h2>
-    <div class="empty"><b>Ta liste d'amis arrive avec le launcher</b><p>Quand le jeu sera relié au launcher, tu retrouveras ici tes amis, leur statut en ligne et leurs invitations. En attendant, crée une partie et partage son code de 4 lettres.</p></div>
-    <ul class="flist" aria-label="Emplacements d'amis, en attente du launcher"><li><b></b><i style="--w:28%"></i><span>En attente</span></li><li><b></b><i style="--w:40%"></i><span>En attente</span></li><li><b></b><i style="--w:22%"></i><span>En attente</span></li></ul>
+    <div id="frBox"></div>
   </div>
   <div class="tab" id="t-settings" hidden></div>
   <footer class="bot"><button class="btn ghost" id="quitB">Quitter le jeu</button></footer>
@@ -1731,9 +1733,24 @@ holdBtn($('lback'),900,toMenu);
 function tab(t){for(const b of $('tabs').querySelectorAll('button'))b.classList.toggle('on',b.dataset.t===t);requestAnimationFrame(()=>movePill($('tabs')));for(const k of['play','friends','settings'])$('t-'+k).hidden=k!==t;
   if(t==='settings')$('t-settings').append($('settings'))}
 for(const b of $('tabs').querySelectorAll('button'))b.onclick=()=>tab(b.dataset.t);
+queueMicrotask(()=>renderFriends());
 $('t-settings').append($('settings'));
 const SET=Object.assign({nick:'',sens:1,inv:false,fov:60,shadow:Q0.shadow,qual:'auto',map:true,vol:.8},SAVED0);if(typeof SET.qual!=='string'||!QP[SET.qual]&&SET.qual!=='auto')SET.qual='auto';
 if(!SET.nick)SET.nick='Joueur-'+(Math.random()*9000+1000|0);
+/* Launcher PGU (Pathy's Gaming Universe) : il ouvre le jeu avec #pseudo=…&amis=… dans l'adresse */
+const PGU_URL='https://pathysgaminguniverse.netlify.app';
+(()=>{const h=new URLSearchParams(location.hash.slice(1)),n=(h.get('pseudo')||'').trim().slice(0,16);if(!n)return;
+  SET.nick=n;SET.pgu=n;SET.pguFr=(h.get('amis')||'').split(',').map(x=>x.trim().slice(0,16)).filter(Boolean).slice(0,100);
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}})();
+function renderFriends(){const box=$('frBox');box.textContent='';const mk=(t,c,txt)=>{const e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e};
+  const go=mk('a','btn pgu-go','Ouvrir Pathy\'s Gaming Universe');go.href=PGU_URL+'/?connect=melimelo';if(window.claude?.use){go.target='_blank';go.rel='noopener'}
+  if(!SET.pgu){const e=mk('div','empty');e.append(mk('b',null,'Retrouve tes amis avec le launcher'),mk('p',null,'Lance Méli-Mélo depuis Pathy\'s Gaming Universe : ton pseudo PGU et tes amis PGU apparaîtront ici. Pour jouer ensemble, crée une partie et partage son code de 4 lettres.'),go);box.append(e);return}
+  const head=mk('div','pgu-head');head.append(mk('span',null,'Profil PGU'),mk('b',null,SET.pgu));box.append(head);
+  const fr=SET.pguFr||[];
+  if(!fr.length){const e=mk('div','empty');e.append(mk('b',null,'Pas encore d\'amis PGU'),mk('p',null,'Ajoute tes amis depuis ton profil sur le launcher, puis relance Méli-Mélo depuis le launcher.'),go);box.append(e);return}
+  const ul=mk('ul','flist pgu');ul.setAttribute('aria-label','Amis PGU');
+  for(const n of fr){const li=mk('li');const av=mk('b',null,n[0].toUpperCase());av.style.setProperty('--h',[...n].reduce((a,c)=>a+c.charCodeAt(0)*37,0)%360);li.append(av,mk('strong',null,n),mk('span',null,'Ami PGU'));ul.append(li)}
+  box.append(ul,mk('p','pgu-note','Pour jouer ensemble : crée une partie et envoie-leur le code de 4 lettres.'),go)}
 const SF=[['sNick','nick','text'],['sSens','sens','num'],['sInv','inv','bool'],['sFov','fov','num'],['sShadow','shadow','bool'],['sQual','qual','text'],['sMap','map','bool'],['sVol','vol','num']];
 function applySet(){camera.fov=+SET.fov;camera.updateProjectionMatrix();setQuality();
   $('map').style.display=SET.map?'':'none';if(MG)MG.gain.value=+SET.vol;$('meName').textContent=SET.nick;
