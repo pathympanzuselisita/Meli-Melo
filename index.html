@@ -353,6 +353,12 @@ kbd{align-self:start;background:color-mix(in srgb,var(--sc,var(--vio)) 30%,trans
 #lfrList{display:flex;flex-wrap:wrap;gap:8px}.fchip{display:inline-flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;background:rgba(255,255,255,.06);border:1px solid var(--line);font:600 15px Barlow,sans-serif}
 .fchip i{width:8px;height:8px;border-radius:50%;background:#6b6880}.fchip i.on{background:var(--lime);box-shadow:0 0 8px var(--lime)}
 .fbtn{padding:5px 12px;font:700 14px 'Barlow Condensed',sans-serif;letter-spacing:.06em;text-transform:uppercase;background:var(--pink);color:#fff;border:0;cursor:pointer}.fbtn:disabled{background:rgba(255,255,255,.12);color:#9f9ab8;cursor:default}
+.pav{width:34px;height:34px;border-radius:50%;object-fit:cover;flex:none;display:inline-grid;place-items:center;background:hsl(var(--h,280) 80% 58%);color:#1a0f33;font:700 17px 'Barlow Condensed',sans-serif;box-shadow:0 0 0 2px rgba(255,255,255,.18)}
+.flist li>span.pav{margin-left:0;font-size:17px;color:#1a0f33}
+.pav.sm{width:26px;height:26px;font-size:14px}.pav.xs{width:22px;height:22px;font-size:12px}.pav.lg{width:44px;height:44px;font-size:22px}.pav.xl{width:64px;height:64px;font-size:30px;box-shadow:0 0 0 3px var(--pink)}
+.pgu-head{align-items:center}.pgu-head .pgu-id{display:flex;flex-direction:column}.pgu-tag{display:inline-flex;align-items:center;gap:8px}.pgu-head .pav{color:#1a0f33;letter-spacing:0}
+.team li>span:first-child{display:flex;align-items:center;gap:10px;min-width:0}
+.inv .ih{display:flex;align-items:center;gap:12px;margin:0 0 10px}.inv .ih p{margin:0}
 .flist.pgu li>span.on{color:var(--lime)}.flist.pgu li>span.off{color:#8a85a3}.flist.pgu .fbtn{margin-left:12px}
 .lvc{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:14px 0 0;padding:12px 14px;max-width:820px;background:rgba(255,61,74,.1);border:1px solid rgba(255,61,74,.35);border-left:4px solid #ff3d4a;position:relative}
 .lvc span{font:500 14px Barlow,sans-serif;color:#f1dfe3;flex:1;min-width:220px}.lvc #vcB.on{background:#ff3d4a;border-color:#ff3d4a;color:#fff}
@@ -414,7 +420,7 @@ kbd{align-self:start;background:color-mix(in srgb,var(--sc,var(--vio)) 30%,trans
   <header class="top">
     <div class="logo">MÉLI<span>-MÉLO</span></div>
     <nav id="tabs" class="pillbar"><button data-t="play" class="on">Jouer</button><button data-t="friends">Amis</button><button data-t="settings">Paramètres</button></nav>
-    <button class="mebtn" id="meBtn" aria-haspopup="menu" aria-expanded="false"><span id="meName">Joueur</span><i id="netDot" title="Connexion en ligne"></i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg></button>
+    <button class="mebtn" id="meBtn" aria-haspopup="menu" aria-expanded="false"><img class="pav sm" id="meAv" alt="" hidden><span id="meName">Joueur</span><i id="netDot" title="Connexion en ligne"></i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg></button>
   </header>
   <div class="tab" id="t-play">
     <h2>Choisis un mode</h2>
@@ -1711,13 +1717,13 @@ const HUB={r:null,inv:[],seen:new Set(),on:new Map(),key:'',st:''};const ST_TXT=
 const lc=x=>String(x||'').toLowerCase();
 function myStatus(){return W.net?(W.state==='lobby'?'lobby':'game'):'menu'}
 async function hubStart(){if(!SET.pgu||!NET.room||HUB.r)return;try{HUB.r=await NET.room.join('melimelo-hub')}catch(e){HUB.r=null;return}hubPub();renderFriends();setInterval(hubTick,1000)}
-function hubPub(){if(!HUB.r)return;const now=Date.now();HUB.inv=HUB.inv.filter(i=>now-i.k<120000);HUB.st=myStatus();HUB.r.presence({n:SET.pgu,pg:1,st:HUB.st,inv:HUB.inv.length?HUB.inv:null}).catch(()=>{})}
+function hubPub(){if(!HUB.r)return;const now=Date.now();HUB.inv=HUB.inv.filter(i=>now-i.k<120000);HUB.st=myStatus();HUB.r.presence({n:SET.pgu,pg:1,st:HUB.st,av:PAV.sm||null,inv:HUB.inv.length?HUB.inv:null}).catch(()=>{})}
 function hubTick(){if(!HUB.r)return;if(myStatus()!==HUB.st||HUB.inv.some(i=>Date.now()-i.k>=120000))hubPub();
-  const fr=new Set((SET.pguFr||[]).map(lc)),me=lc(SET.pgu),on=new Map();
-  for(const p of HUB.r.peers()){const q=p.presence;if(p.isMe||!q?.pg||typeof q.n!=='string')continue;const n=lc(q.n);if(!fr.has(n))continue;on.set(n,ST_TXT[q.st]?q.st:'menu');
+  const fr=new Set((SET.pguFr||[]).map(lc)),me=lc(SET.pgu),on=new Map(),hav=new Map(),all=new Map();
+  for(const p of HUB.r.peers()){const q=p.presence;if(p.isMe||!q?.pg||typeof q.n!=='string')continue;const n=lc(q.n),qa=q.av&&okAv(q.av);if(qa)all.set(n,qa);if(!fr.has(n))continue;on.set(n,ST_TXT[q.st]?q.st:'menu');if(qa)hav.set(n,qa);
     for(const v of Array.isArray(q.inv)?q.inv.slice(0,10):[]){if(!v||lc(v.to)!==me||typeof v.c!=='string'||!/^[A-Z]{4}$/.test(v.c))continue;const id=n+'|'+v.c+'|'+v.k;if(HUB.seen.has(id))continue;HUB.seen.add(id);
       if(W.net?.code!==v.c)showInvite(String(q.n).slice(0,16),v.c,MODES[v.md]?v.md:'disguise')}}
-  const key=JSON.stringify([...on]);if(key!==HUB.key){HUB.key=key;HUB.on=on;renderFriends();renderLobbyFriends()}}
+  PAV.all=all;const key=JSON.stringify([...on])+[...hav].map(([k,v])=>k+v.length+v.slice(-8)).join();if(key!==HUB.key){HUB.key=key;HUB.on=on;PAV.hub=hav;renderFriends();renderLobbyFriends()}}
 function invBtn(n,st){const b=document.createElement('button');b.type='button';b.className='fbtn';const sent=HUB.inv.some(i=>i.to===lc(n)&&i.c===W.net?.code);
   b.textContent=sent?'Invité ✓':'Inviter';b.disabled=!st||sent||st==='game';b.title=!st?'Ton ami n\'est pas en ligne':st==='game'?'Ton ami est en pleine partie':'';b.onclick=()=>inviteFriend(n,b);return b}
 async function inviteFriend(n,b){if(b)b.disabled=true;
@@ -1725,13 +1731,13 @@ async function inviteFriend(n,b){if(b)b.disabled=true;
   HUB.inv=HUB.inv.filter(i=>i.to!==lc(n));HUB.inv.push({to:lc(n),c:W.net.code,md:W.selMode,k:Date.now()});hubPub();lmsg(`Invitation envoyée à ${n}`);renderFriends();renderLobbyFriends()}
 function renderLobbyFriends(){const box=$('lfr'),L=$('lfrList');if(!box)return;const fr=SET.pguFr||[];box.hidden=!HUB.r||!fr.length||!W.net;if(box.hidden)return;L.textContent='';
   const list=[...fr].sort((a,b)=>(HUB.on.has(lc(b))|0)-(HUB.on.has(lc(a))|0));
-  for(const n of list.slice(0,24)){const st=HUB.on.get(lc(n)),c=document.createElement('span');c.className='fchip';const dot=document.createElement('i');if(st)dot.className='on';const t=document.createElement('span');t.textContent=n;c.append(dot,t,invBtn(n,st));L.append(c)}}
+  for(const n of list.slice(0,24)){const st=HUB.on.get(lc(n)),c=document.createElement('span');c.className='fchip';const dot=document.createElement('i');if(st)dot.className='on';const t=document.createElement('span');t.textContent=n;c.append(dot,avEl(n,friendAv(n),'xs'),t,invBtn(n,st));L.append(c)}}
 function showInvite(from,code,md){const box=$('invites');if(box.children.length>=3)box.firstChild.remove();const d=document.createElement('div');d.className='inv';d.setAttribute('role','alertdialog');
   const p=document.createElement('p'),b=document.createElement('b');b.textContent=from;p.append(b,` t'invite à une partie de ${MODES[md]?.name||'Méli-Mélo'}`);
   const row=document.createElement('div');row.className='ib';const go=document.createElement('button');go.className='btn go';go.textContent='Rejoindre';const no=document.createElement('button');no.className='btn ghost';no.textContent='Ignorer';
   const close=()=>{d.remove();clearTimeout(t)};const t=setTimeout(close,45000);
   no.onclick=close;go.onclick=async()=>{close();if(!$('title').hidden){show('home')}if(W.net||W.state!=='menu')toMenu();await joinGame(code,false)};
-  row.append(go,no);d.append(p,row);box.append(d);}
+  row.append(go,no);const ih=document.createElement('div');ih.className='ih';ih.append(avEl(from,friendAv(from),'lg'),p);d.append(ih,row);box.append(d);}
 
 function openLobby(){show('lobby');W.state='lobby';setTimeout(()=>{hubPub();renderLobbyFriends()},0);W.lobbyT=performance.now();for(const id of['listH','listC'])$(id).dataset.k='';requestAnimationFrame(()=>movePill($('lmodes')))}
 async function joinGame(code,host){
@@ -1752,12 +1758,12 @@ function renderLobby(peers){
   const mur=W.selMode==='murder';$('teamC').hidden=mur;$('joinH').hidden=mur;$('thH').textContent=mur?'Joueurs':'Cachés';
   const skel=performance.now()-(W.lobbyT||0)<900||!list.some(p=>p.sameTab);
   for(const[r,ul,cnt]of mur?[['h','listH','nH']]:[['h','listH','nH'],['c','listC','nC']]){const el=$(ul),team=skel?[]:mur?list:list.filter(p=>(p.presence.r==='c'?'c':'h')===r);
-    const slots=mur?8:4,rows=team.map(p=>[p.peer,String(p.presence.n).slice(0,16)+(p.sameTab?' (toi)':''),p.presence.host===1?'Hôte':'Prêt',p.sameTab]);
-    const key=(skel?'S':'')+slots+JSON.stringify(rows)+r+mur+list.some(p=>p.presence.r==='c');
+    const slots=mur?8:4,rows=team.map(p=>{const a=p.sameTab?PAV.sm||PAV.me:typeof p.presence.pn==='string'&&PAV.all.get(lc(p.presence.pn))||'';return[p.peer,String(p.presence.n).slice(0,16)+(p.sameTab?' (toi)':''),p.presence.host===1?'Hôte':'Prêt',p.sameTab,a?a.length+a.slice(-8):'',a,String(p.presence.n)]});
+    const key=(skel?'S':'')+slots+JSON.stringify(rows.map(x=>x.slice(0,5)))+r+mur+list.some(p=>p.presence.r==='c');
     if(el.dataset.k!==key){const prev=new Set((el.dataset.ids||'').split(',')),wasSkel=el.dataset.k?.[0]==='S';el.dataset.k=key;el.dataset.ids=rows.map(x=>x[0]).join(',');el.textContent='';
       if(skel)for(let k=0;k<slots;k++){const li=document.createElement('li');li.className='skel';li.innerHTML=`<i style="--w:${[46,34,52,28][k%4]}%"></i>`;el.append(li)}
-      else{rows.forEach(([id,nm,st,me],k)=>{const li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('span');li.className=(me?'me ':'')+(wasSkel||!prev.has(id)?'in':'');li.style.setProperty('--i',k);
-          a.textContent=nm;b.textContent=st;li.append(a,b);el.append(li)});
+      else{rows.forEach(([id,nm,st,me,,av,pn],k)=>{const li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('span');li.className=(me?'me ':'')+(wasSkel||!prev.has(id)?'in':'');li.style.setProperty('--i',k);
+          const t=document.createElement('span');t.textContent=nm;a.append(avEl(pn,av,'sm'),t);b.textContent=st;li.append(a,b);el.append(li)});
         for(let k=rows.length;k<slots;k++){const li=document.createElement('li');li.className='slot'+(wasSkel?' in':'');li.style.setProperty('--i',k);li.textContent='Place libre';el.append(li)}}}
     $(cnt).textContent=skel?'Connexion…':team.length+(team.length>1?' joueurs':' joueur')}
   const nC=list.filter(p=>p.presence.r==='c').length,nH=list.length-nC,why=mur?(list.length<3?`Il faut au moins 3 joueurs pour Murder (${list.length}/3)`:''):(!nC?'Il faut au moins un chasseur':!nH?'Il faut au moins un caché':''); // Disguise et Prop Hunt : au moins un caché et un chasseur
@@ -1767,7 +1773,7 @@ function sendPresence(){
   const N=W.net;if(!N)return;const P=W.player,inGame=W.game&&P&&['play','pause','end'].includes(W.state);
   const pr={n:W.nick,r:W.netRole,host:N.host?1:null,gid:N.gid,
     p:inGame?[P.x*100|0,P.z*100|0,P.heading*100|0,P.speed*10|0,emCode(P.emote),P.y*100|0,P.alive?1:0]:null,
-    m:inGame?P.mi:null,sr:inGame?(P.susRate|0):null,sh:inGame?W.myShot:null,nz:inGame?W.myNoise:null,pt:inGame&&P.prop!=null?P.prop:null,tn:inGame?W.myTaunt:null,kf:inGame&&W.mode==='murder'&&W.kf?1:null,kn:inGame?W.myKn:null,ck:inGame?W.myCk:null,gv:inGame?W.myGv:null,gp:inGame?W.myGp:null,md:N.host?W.selMode:null,g:N.host?hostState():null,va:VC.want?1:null,vm:VC.on?1:null,pk:SEC.pub};
+    m:inGame?P.mi:null,sr:inGame?(P.susRate|0):null,sh:inGame?W.myShot:null,nz:inGame?W.myNoise:null,pt:inGame&&P.prop!=null?P.prop:null,tn:inGame?W.myTaunt:null,kf:inGame&&W.mode==='murder'&&W.kf?1:null,kn:inGame?W.myKn:null,ck:inGame?W.myCk:null,gv:inGame?W.myGv:null,gp:inGame?W.myGp:null,md:N.host?W.selMode:null,g:N.host?hostState():null,va:VC.want?1:null,vm:VC.on?1:null,pk:SEC.pub,pn:SET.pgu||null}; // pseudo PGU : la photo se trouve dans le salon commun des joueurs PGU
   N.nr.presence(pr).catch(()=>{});
 }
 const STC={patrol:0,inspect:1,chase:2,search:3,noise:4},STN=['patrol','inspect','chase','search','noise'];
@@ -1899,18 +1905,30 @@ const SET=Object.assign({nick:'',vvol:1,sens:1,inv:false,fov:60,shadow:Q0.shadow
 if(!SET.nick)SET.nick='Joueur-'+(Math.random()*9000+1000|0);
 /* Launcher PGU (Play Games Universe) : il ouvre le jeu avec #pseudo=…&amis=… dans l'adresse */
 const PGU_URL='https://playgamesuniverse.netlify.app';
-(()=>{const h=new URLSearchParams(location.hash.slice(1)),n=(h.get('pseudo')||'').trim().slice(0,16);if(!n)return;
+/* Photos de profil PGU : le launcher passe la sienne (#av=) et celles des amis (#fav={pseudo:photo}), en petites images intégrées.
+   Chacun publie une miniature de 40 px dans le salon commun des joueurs PGU : le salon d'une partie la retrouve grâce au pseudo PGU. */
+const AVRX=/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/,okAv=s=>typeof s==='string'&&s.length<60000&&AVRX.test(s)?s:'';
+const PAV={me:'',fr:{},sm:'',hub:new Map(),all:new Map()};
+(()=>{const h=new URLSearchParams(location.hash.slice(1)),n=(h.get('pseudo')||'').trim().slice(0,16);
+  if(!n){if(SET.pgu)try{const o=JSON.parse(localStorage.getItem('mm-pgu-av')||'{}');PAV.me=okAv(o.me);for(const k in o.fr||{}){const v=okAv(o.fr[k]);if(v)PAV.fr[k]=v}}catch(e){}return}
   SET.nick=n;SET.pgu=n;SET.pguFr=(h.get('amis')||'').split(',').map(x=>x.trim().slice(0,16)).filter(Boolean).slice(0,100);
+  PAV.me=okAv(h.get('av'));try{const f=JSON.parse(h.get('fav')||'{}');for(const k in f){const v=okAv(f[k]);if(v)PAV.fr[lc(k).slice(0,16)]=v}}catch(e){}
+  try{localStorage.setItem('mm-pgu-av',JSON.stringify({me:PAV.me,fr:PAV.fr}))}catch(e){}
   try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}})();
+function avEl(n,src,cls){n=String(n||'?');let e;if(src){e=document.createElement('img');e.src=src;e.alt=''}else{e=document.createElement('span');e.textContent=(n.replace(/^[^\p{L}\p{N}]+/u,'')[0]||'?').toUpperCase();e.style.setProperty('--h',[...n].reduce((a,c)=>a+c.charCodeAt(0)*37,0)%360)}e.className='pav'+(cls?' '+cls:'');return e}
+const friendAv=n=>PAV.hub.get(lc(n))||PAV.fr[lc(n)]||'';
+function pavUI(){const m=$('meAv');m.hidden=!PAV.me;if(PAV.me&&m.src!==PAV.me)m.src=PAV.me}
+if(PAV.me){const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=40;c.getContext('2d').drawImage(im,0,0,40,40);PAV.sm=c.toDataURL('image/jpeg',.7);hubPub()}catch(e){}};im.src=PAV.me}
+queueMicrotask(pavUI);
 function renderFriends(){const box=$('frBox');box.textContent='';const mk=(t,c,txt)=>{const e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e};
   const pguImg=()=>{const i=mk('img');i.src='logos/pgu-logo.png';i.alt='';return i}; /* logo PGU (Play Games Universe) */
   const go=mk('a','btn pgu-go','Ouvrir Play Games Universe');go.prepend(pguImg());go.href=PGU_URL+'/?connect=melimelo';if(window.claude?.use){go.target='_blank';go.rel='noopener'}
   if(!SET.pgu){const e=mk('div','empty');e.append(mk('b',null,'Retrouve tes amis avec le launcher'),mk('p',null,'Lance Méli-Mélo depuis Play Games Universe : ton pseudo PGU et tes amis PGU apparaîtront ici. Pour jouer ensemble, crée une partie et partage son code de 4 lettres.'),go);box.append(e);return}
-  const head=mk('div','pgu-head');head.append(pguImg(),mk('span',null,'Profil PGU'),mk('b',null,SET.pgu));box.append(head);
+  const head=mk('div','pgu-head'),id=mk('div','pgu-id'),tag=mk('span','pgu-tag'),lg=pguImg();lg.style.height='18px';tag.append(lg,'Profil PGU');id.append(tag,mk('b',null,SET.pgu));head.append(avEl(SET.pgu,PAV.me,'xl'),id);box.append(head);
   const fr=SET.pguFr||[];
   if(!fr.length){const e=mk('div','empty');e.append(mk('b',null,'Pas encore d\'amis PGU'),mk('p',null,'Ajoute tes amis depuis ton profil sur le launcher, puis relance Méli-Mélo depuis le launcher.'),go);box.append(e);return}
   const ul=mk('ul','flist pgu');ul.setAttribute('aria-label','Amis PGU');
-  for(const n of fr){const li=mk('li');const av=mk('b',null,n[0].toUpperCase());av.style.setProperty('--h',[...n].reduce((a,c)=>a+c.charCodeAt(0)*37,0)%360);const st=HUB.on.get(n.toLowerCase());li.append(av,mk('strong',null,n),mk('span',st?'on':'off',st?ST_TXT[st]:HUB.r?'Hors ligne':'Ami PGU'));if(HUB.r)li.append(invBtn(n,st));ul.append(li)}
+  for(const n of fr){const li=mk('li');const av=avEl(n,friendAv(n));const st=HUB.on.get(n.toLowerCase());li.append(av,mk('strong',null,n),mk('span',st?'on':'off',st?ST_TXT[st]:HUB.r?'Hors ligne':'Ami PGU'));if(HUB.r)li.append(invBtn(n,st));ul.append(li)}
   box.append(ul,mk('p','pgu-note',HUB.r?'Clique sur Inviter : une partie est créée si besoin, et ton ami reçoit l\'invitation dans son jeu.':'Pour jouer ensemble : crée une partie et envoie-leur le code de 4 lettres.'),go)}
 const SF=[['sNick','nick','text'],['sSens','sens','num'],['sInv','inv','bool'],['sFov','fov','num'],['sShadow','shadow','bool'],['sQual','qual','text'],['sMap','map','bool'],['sVol','vol','num'],['sVvol','vvol','num']];
 function applySet(){camera.fov=+SET.fov;camera.updateProjectionMatrix();setQuality();
