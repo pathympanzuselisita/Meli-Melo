@@ -335,6 +335,7 @@ kbd{align-self:start;background:color-mix(in srgb,var(--sc,var(--vio)) 30%,trans
 @keyframes drop{0%{opacity:0;transform:translateY(-80px) scale(.7) rotate(-4deg)}100%{opacity:1;transform:none}}
 .clogo.go{animation:fly .6s cubic-bezier(.5,-.4,.7,.2) forwards!important}
 @keyframes fly{30%{transform:scale(1.08,.9)}100%{transform:translateY(-60vh) scale(.5) rotate(6deg);opacity:0}}
+#home{overflow:hidden;background:radial-gradient(80% 80% at 50% 40%,#2a1660,#120a2a 70%)}#home>:not(.blobs){position:relative}
 #title{overflow:hidden;background:radial-gradient(80% 80% at 50% 40%,#2a1660,#120a2a 70%)}#title>h1,#title>button{position:relative}
 #loading{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:16px;overflow:hidden;
   background:radial-gradient(80% 80% at 50% 40%,#2a1660,#120a2a 70%);transition:opacity .55s ease,transform .55s ease}
@@ -385,6 +386,7 @@ kbd{align-self:start;background:color-mix(in srgb,var(--sc,var(--vio)) 30%,trans
 </section>
 
 <section id="home" class="scr" hidden>
+  <div class="blobs" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   <header class="top">
     <div class="logo">MÉLI<span>-MÉLO</span></div>
     <nav id="tabs" class="pillbar"><button data-t="play" class="on">Jouer</button><button data-t="friends">Amis</button><button data-t="settings">Paramètres</button></nav>
@@ -1839,7 +1841,8 @@ $('again').onclick=()=>{if(!W.net)start();else if(W.net.host){W.game=null;sendPr
 
 /* ---------- Boucle ---------- */
 let last=performance.now(),fr=0;
-function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;autoQuality(dt);
+const coverEls=[$('title'),$('home')];
+function frame(now){requestAnimationFrame(frame);if(coverEls.some(e=>!e.hidden)){last=now;return}const dt=Math.min(.05,(now-last)/1000);last=now;autoQuality(dt);
   if(W.net)netTick(dt);
   const auth=!W.net||W.net.host,live=W.state==='play'||(W.net&&W.state==='pause'&&W.game);
   if(live&&W.player){W.time+=dt;
