@@ -388,7 +388,7 @@ kbd{align-self:start;background:color-mix(in srgb,var(--sc,var(--vio)) 30%,trans
 .lbar i{position:absolute;inset:0 auto 0 0;width:0;background-color:#ff3d8b;background:repeating-linear-gradient(120deg,rgba(255,255,255,.25) 0 10px,transparent 10px 20px),linear-gradient(90deg,#ffd23f,#ff3d8b,#8b5cff,#22d8e6) #ff3d8b;background-size:40px 100%,100% 100%;background-repeat:repeat,no-repeat;animation:stripes .6s linear infinite;transition:width .25s ease}
 @keyframes stripes{to{background-position:40px 0,0 0}}
 #ltip{position:relative;margin:0;min-height:22px;font:500 15px Barlow,sans-serif;color:var(--yel);text-align:center;max-width:40ch;transition:opacity .3s}
-#wipe{position:fixed;inset:0;z-index:30;pointer-events:none;display:flex;transform:skewX(-14deg) scale(1.3)}
+#wipe{position:fixed;inset:0;z-index:45;pointer-events:none;display:flex;transform:skewX(-14deg) scale(1.3)}
 #wipe i{flex:1;background:var(--c);transform:translateY(-110%)}
 #wipe i:nth-child(1){--c:#ffd23f}#wipe i:nth-child(2){--c:#ff8a1f}#wipe i:nth-child(3){--c:#ff3d8b}#wipe i:nth-child(4){--c:#8b5cff}#wipe i:nth-child(5){--c:#22d8e6}
 #wipe.on i{animation:wipe 1s cubic-bezier(.7,0,.3,1) forwards;animation-delay:calc(var(--k)*.05s)}
@@ -2265,6 +2265,10 @@ let WIPE_T=[];
 function wipeRun(f){if(matchMedia('(prefers-reduced-motion: reduce)').matches){f();return}
   WIPE_T.forEach(clearTimeout);const w=$('wipe');w.classList.remove('on');void w.offsetWidth;w.classList.add('on');
   WIPE_T=[setTimeout(f,470),setTimeout(()=>w.classList.remove('on'),1150)]}
+// lancement : menu → bandes → écran de chargement (la carte se construit) → bandes → en jeu
+function launchSeq(txt,f){wipeRun(()=>busyShow(txt));
+  setTimeout(()=>busyFrame(()=>{try{f()}finally{const wait=Math.max(0,1400-(performance.now()-BUSY.t0));clearInterval(BUSY.iv);$('bbar').style.width='100%';
+    setTimeout(()=>wipeRun(()=>{BUSY.n=0;clearInterval(BUSY.iv);clearTimeout(BUSY.tk);const b=$('busy');b.hidden=true;b.classList.remove('done','in')}),wait+250)}}),1150)}
 function busyRun(txt,f){busyShow(txt);busyFrame(()=>{try{f()}finally{busyHide()}})}
 function toMenu(){if(W.net)leaveNet();W.mode='disguise';clearAgents();setMap('city');spawnCrowd(40);ring.visible=false;W.state='menu';W.role='h';try{document.exitPointerLock()}catch(e){}show('home');tab('play')}
 function show(id){for(const s of['title','home','lobby','hud','pause','end'])$(s).hidden=!(s===id||(s==='hud'&&(id==='pause'||id==='end')));if(id!=='hud')$('blind').hidden=true}
@@ -2464,15 +2468,15 @@ function mapUI(){const N=W.net,list=MODE_MAPS[W.selMode]||['city'];W.selMap=mapF
   const key=list.join()+W.selMap;if(bar.dataset.k!==key){bar.dataset.k=key;bar.querySelectorAll('button').forEach(b=>b.remove());
     for(const id of list){const b=document.createElement('button');b.className='btn'+(id===W.selMap?' on':'');b.dataset.map=id;b.textContent=MAP_INFO[id].name;b.onclick=()=>{W.selMap=id;mapUI();sendPresence()};bar.append(b)}
     requestAnimationFrame(()=>movePill(bar))}}
-function backToLobby(){W.mode='disguise';clearAgents();setMap('city');W.game=null;ring.visible=false;try{document.exitPointerLock()}catch(e){}spawnCrowd(30);openLobby()}
+function backToLobby(){W.game=null;W.state='lobby';try{document.exitPointerLock()}catch(e){}wipeRun(()=>{W.mode='disguise';clearAgents();setMap('city');ring.visible=false;spawnCrowd(30);openLobby()})}
 function netTick(dt){
   const N=W.net;const peers=N.nr.peers(),me=peers.find(p=>p.sameTab);if(me)N.me=me.peer;
   const hostP=N.host?me:peers.find(p=>p.presence?.host===1&&!p.sameTab);
-  if(!N.host){if(hostP)N.sawHost=true;else if(N.sawHost){toMenu();lmsg('L\'hôte a quitté la partie');return}}
+  if(!N.host){if(hostP)N.sawHost=true;else if(N.sawHost){if(!W.wipeLeave){W.wipeLeave=1;wipeRun(()=>{W.wipeLeave=0;toMenu()})}lmsg('L\'hôte a quitté la partie');return}}
   if(W.state==='lobby')renderLobby(peers);
   const g=hostP?.presence?.g;
   if(!N.host&&g){
-    if(g.ph==='play'&&g.id!==N.gid&&(W.state==='lobby'||W.state==='end')&&!W.starting){W.starting=1;const m=MODES[g.md]?g.md:'disguise';busyRun(`Lancement : ${MODES[m].name} · ${MAP_INFO[mapFor(m,g.mp)]?.name||''}`,()=>{W.starting=0;if(W.net===N&&(W.state==='lobby'||W.state==='end'))clientStart(g)})}
+    if(g.ph==='play'&&g.id!==N.gid&&(W.state==='lobby'||W.state==='end')&&!W.starting){W.starting=1;const m=MODES[g.md]?g.md:'disguise';launchSeq(`Lancement : ${MODES[m].name} · ${MAP_INFO[mapFor(m,g.mp)]?.name||''}`,()=>{W.starting=0;if(W.net===N&&(W.state==='lobby'||W.state==='end'))clientStart(g)})}
     else if(g.ph==='lobby'&&W.game){backToLobby()}
     else if(g.id===N.gid&&W.game){
       W.grace=g.gr/10;W.elapsed=W.duration-g.t/10;if(g.mis>W.mistakes&&W.mode!=='prop')toast(`Un innocent a été abattu (bavure ${g.mis}/${g.mx})`);W.mistakes=g.mis;W.maxM=g.mx;
@@ -2534,7 +2538,7 @@ $('create').onclick=()=>{audio();const L='ABCDEFGHJKLMNPQRSTUVWXYZ';joinGame(Arr
 $('joinB').onclick=()=>{audio();joinGame($('code').value,false)};
 $('code').addEventListener('keydown',e=>{if(e.key==='Enter')$('joinB').click()});
 $('joinH').onclick=()=>setRole('h');$('joinC').onclick=()=>setRole('c');
-$('launch').onclick=()=>{const m=W.selMode,mp=mapFor(m,W.selMap);busyRun(`Lancement : ${MODES[m]?.name||''} · ${MAP_INFO[mp]?.name||''}`,hostStart)};
+$('launch').onclick=()=>{const m=W.selMode,mp=mapFor(m,W.selMap);launchSeq(`Lancement : ${MODES[m]?.name||''} · ${MAP_INFO[mp]?.name||''}`,hostStart)};
 for(const b of $('lmodes').querySelectorAll('button'))b.onclick=()=>{W.selMode=b.dataset.m;lobbyMode();sendPresence()};
 for(const b of document.querySelectorAll('.mcard[data-m]'))b.onclick=()=>{W.selMode=b.dataset.m;for(const c of document.querySelectorAll('.mcard[data-m]')){c.classList.toggle('on',c===b);c.setAttribute('aria-pressed',c===b)}};
 holdBtn($('lback'),900,()=>wipeRun(toMenu));
@@ -2745,7 +2749,7 @@ function frame(now){requestAnimationFrame(frame);if(coverEls.some(e=>!e.hidden))
 const TIPS=[`Astuce : en Disguise, copie l'apparence d'un passant avec ${K('copy')}`,`Astuce : en Prop Hunt, ${K('freeze')} fige ton objet sur place`,'Astuce : en Murder, ramasse 5 indices pour obtenir un pistolet','Astuce : en Prop Hunt, tirer sur un faux objet coûte de la vie au chasseur','Astuce : règle la qualité graphique dans les paramètres','Astuce : change tes touches dans les paramètres'];
 let tipI=Math.random()*TIPS.length|0;const tipT=setInterval(()=>{const t=$('ltip');if(!t)return clearInterval(tipT);t.style.opacity=0;setTimeout(()=>{t.textContent=TIPS[tipI++%TIPS.length];t.style.opacity=1},300)},2600);$('ltip').textContent=TIPS[tipI++%TIPS.length];
 loadAssets().catch(e=>{console.warn('Personnages 3D indisponibles, retour aux formes simples',e);REAL=false}).finally(()=>{toMenu();show('title');const L=$('loading');L.classList.add('done');setTimeout(()=>L.remove(),600);clearInterval(tipT);const tl=$('tLogo');tl.classList.replace('idle','intro');setTimeout(()=>tl.classList.replace('intro','idle'),1300);$('startB').focus();requestAnimationFrame(frame)});
-window.__W=W;W.busyShow=busyShow;W.busyHide=busyHide;W.WH=WH;W.openWheel=openWheel;W.whSel=whSel;W.whGo=whGo;W.SFXB=SFXB;W.mus=()=>MUS;W.hearAt=hearAt;W.SET=SET;W.keys=keys;W.pathTo=pathTo;W.legPath=legPath;W.colliders=colliders;W.POIS=POIS;W.groundAt=groundAt;W.setMap=setMap;W.MAPS=MAPS;W.vc=VC;W.MU=MU;W.cam=cam;W.canSee=canSee;W.sim=n=>{for(let i=0;i<n;i++){W.time+=.05;W.npcs.forEach(a=>updateNPC(a,.05));physics()}};window.__start=start;W.humanShoot=humanShoot;W.camera=camera;W.aimPose=aimPose;W.animate=animate;W.hostState=hostState;W.setLook=setLook;W.lookTarget=lookTarget;W.copyLook=copyLook;W.throwNoise=throwNoise;W.SET=SET;W.PROPS=PROPS;W.PT=PT;W.becomeProp=becomeProp;W.propLook=propLook;W.doTaunt=doTaunt;W.setProp=setProp;W.MU=MU;W.myRec=myRec;W.byPid=byPid;W.pidOf=pidOf;W.participants=participants;W.murderPick=murderPick;W.stabTarget=stabTarget;
+window.__W=W;W.finish=finish;W.busyShow=busyShow;W.busyHide=busyHide;W.WH=WH;W.openWheel=openWheel;W.whSel=whSel;W.whGo=whGo;W.SFXB=SFXB;W.mus=()=>MUS;W.hearAt=hearAt;W.SET=SET;W.keys=keys;W.pathTo=pathTo;W.legPath=legPath;W.colliders=colliders;W.POIS=POIS;W.groundAt=groundAt;W.setMap=setMap;W.MAPS=MAPS;W.vc=VC;W.MU=MU;W.cam=cam;W.canSee=canSee;W.sim=n=>{for(let i=0;i<n;i++){W.time+=.05;W.npcs.forEach(a=>updateNPC(a,.05));physics()}};window.__start=start;W.humanShoot=humanShoot;W.camera=camera;W.aimPose=aimPose;W.animate=animate;W.hostState=hostState;W.setLook=setLook;W.lookTarget=lookTarget;W.copyLook=copyLook;W.throwNoise=throwNoise;W.SET=SET;W.PROPS=PROPS;W.PT=PT;W.becomeProp=becomeProp;W.propLook=propLook;W.doTaunt=doTaunt;W.setProp=setProp;W.MU=MU;W.myRec=myRec;W.byPid=byPid;W.pidOf=pidOf;W.participants=participants;W.murderPick=murderPick;W.stabTarget=stabTarget;
 }
 </script>
 </body>
