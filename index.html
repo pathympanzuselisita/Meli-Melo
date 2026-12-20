@@ -742,7 +742,7 @@ const CITY={id:'city',name:'Ville',bound:40,g:new THREE.Group(),coll:colliders.s
 for(const o of scene.children.slice(_cityN0))CITY.g.add(o);scene.add(CITY.g);
 const MAPS={city:CITY,manor:null,mall:null};
 const MAP_INFO={city:{name:'Ville',sub:'Place de marché à ciel ouvert'},manor:{name:'Manoir',sub:'Trois niveaux et un grand jardin'},mall:{name:'Centre commercial',sub:'Deux niveaux, escalators et boutiques'}};
-const MODE_MAPS={disguise:['mall','city'],prop:['manor','city'],murder:['manor','city']};
+const MODE_MAPS={disguise:['mall','city','manor'],prop:['manor','mall'],murder:['manor','mall']};
 let MAP=CITY;
 function mkMap(o){return Object.assign({g:new THREE.Group(),coll:[],solid:[],pois:[],seats:[],lamps:[],anchors:[],corners:[],props:null},o)}
 
@@ -912,6 +912,12 @@ function buildManor(){furnitureMats();
     anchors:[[0,8],[-12,-6],[-12,6],[12,-6],[12,6],[-15,-9],[-9,3],[15,9],[9,-9],[0,18],[-20,20],[20,20],[-22,-20],[20,-20],[-23,0],[23,0],[0,-20],
       [-12,-6,4.2],[-12,6,4.2],[12,-6,4.2],[12,6,4.2],[0,-10,4.2],[4,8,4.2],[-9,-6,-3.6],[-14,-3,-3.6],[9,-5,-3.6],[5,-9,-3.6]],
     levels:[-3.6,0,4.2],floors:[],
+    // passants (Disguise) : portes, points de passage par niveau, escaliers
+    doors:[[-6,6,0],[-6,-6,0],[6,6,0],[6,-6,0],[-12,0,0],[12,0,0],[0,12,0],[0,-12,0],[-18,9.6,0],[18,2,0],
+      [-6,6,4.2],[-6,-6,4.2],[6,6,4.2],[6,-6,4.2],[-12,0,4.2],[12,0,4.2],[0,-6,-3.6]],
+    hubs:{0:[[-12,-6],[-12,6],[12,-6],[12,6],[-4,0],[4,0],[0,8],[0,-10],[0,16],[-22,0],[22,0],[0,-16],[-22,16],[22,-16],[-22,-16],[22,16]],
+      4.2:[[-12,-6],[-12,6],[12,-6],[12,6],[-4,-4],[4,-4],[0,-10],[-4,6],[4,6]],'-3.6':[[-9,-6],[9,-6],[-4,-6],[4,-6]]},
+    lifts:[{a:0,b:4.2,up:[[0,4.4],[0,-9.4]],down:[[0,-9.4],[0,4.4]]},{a:-3.6,b:0,up:[[16.7,-11.2],[16.7,-.9]],down:[[16.7,-.9],[16.7,-11.2]]}],
     props:['fauteuil','vase','lampe','livres','coffre','horloge','bougeoir','pot','carton','chaise','caisse','tonneau']});
   const K=mapKit(M),{box,deco,floor,wall,tex,F}=K,R=srand(4242),rr=(a,b)=>a+R()*(b-a);
   const T={
@@ -1095,6 +1101,11 @@ function buildManor(){furnitureMats();
   K.add(rbox(3,1,.04,.01),W_('#a87a4a'),11,LB+1.9,-11.82);for(let i=0;i<6;i++)K.add(rbox(.05,.3,.02,.01),S_('#5a5f66',.7,.4),10+i*.4,LB+1.9,-11.78);
   F.shelf(12,-1.6,Math.PI,2.4,2,null);for(let i=0;i<10;i++)K.add(cyl(.07,.07,.2,8),S_(['#d8b25a','#9a3a2a','#f2efe8'][i%3],.1,.3),11+(i%5)*.45,LB+.52+Math.floor(i/5)*.88,-1.6);
   F.crate(1,-2,1.2,LB);F.crate(2.5,-1.5,.9,LB);F.crate(1.6,-2.2,.7,LB+1.2);F.crate(14.2,-11.2,.8,LB);for(const x of[5,12])F.pendant(x,-6,LB+3.55,.4,'#2b2f36');
+  // destinations des passants : pièces des trois niveaux et jardin
+  for(const[x0,x1,z0,z1,y,w]of[[-16,-8,-10,-2,0,1],[-16,-8,2,10,0,1],[8,14,-10,-3,0,.8],[8,16,2,10,0,1],[-5,-3,-10,10,0,.6],[3,5,-10,10,0,.6],
+    [-15,15,14,24,0,2.2],[-27,-20,-12,12,0,1],[20,27,-12,12,0,1],[-15,15,-24,-15,0,1.2],
+    [-16,-8,-10,-2,4.2,.8],[-16,-8,2,10,4.2,.8],[8,16,-10,-2,4.2,.8],[8,16,2,10,4.2,.8],[-5,-3,-10,10,4.2,.5],
+    [-16,-3,-10,-2,-3.6,.5],[3,14,-10,-2,-3.6,.5]])M.pois.push({w,y,x0,x1,z0,z1,wait:[6,16],emotes:['look','look','phone',null]});
   M.lv=0;mergeStatic(M);
   return M}
 
@@ -1114,7 +1125,8 @@ function shopTex(i){const[n,col,ic]=SHOPS[i%SHOPS.length];const c=document.creat
 function buildMall(){furnitureMats();
   const M=mkMap({id:'mall',name:'Centre commercial',bound:36,corners:[[-24,-24],[24,24],[24,-24],[-24,24]],levels:[0,4.5],floors:[],doors:[],lifts:[],
     hubs:{0:[[-16,-16],[0,-14],[16,-16],[-16,16],[0,14],[16,16],[-15,-6],[-15,6],[15,-12],[15,12],[-6,-5],[6,5],[-26,-26],[26,26],[-26,26],[26,-26]],4.5:[[-26,-26],[26,-26],[-26,26],[26,26],[0,-26],[0,26],[-26,0],[26,0],[-26,-13],[26,13]]},
-    lamps:[[-14,3.4,-14],[14,3.4,14],[-14,3.4,14],[14,3.4,-14],[0,7.8,-26],[0,7.8,26],[-26,7.8,0],[26,7.8,0]],anchors:[[0,0],[-14,-14],[14,14]]});
+    lamps:[[-14,3.4,-14],[14,3.4,14],[-14,3.4,14],[14,3.4,-14],[0,7.8,-26],[0,7.8,26],[-26,7.8,0],[26,7.8,0]],anchors:[[0,0],[-14,-14],[14,14],[-20,-20],[20,-20],[-20,20],[20,20],[0,-18],[0,18],[-18,0],[19,8],[19,-8],
+      [-26,-26,4.5],[26,26,4.5],[-26,26,4.5],[26,-26,4.5],[0,-26,4.5],[0,26,4.5],[-26,0,4.5],[26,0,4.5]]});
   const K=mapKit(M),{box,deco,floor,tex,F}=K,R=srand(777),wallM=P_('#e6e0d4'),roofM=P_('#d9d3c7'),L1=4.5;
   // sol en grandes dalles de pierre polie, veinées
   const tiles=canvasTex(256,(g,s)=>{for(let i=0;i<2;i++)for(let j=0;j<2;j++){const v=R()*8|0;g.fillStyle=(i+j)%2?`rgb(${226+v},${221+v},${211+v})`:`rgb(${236+v},${232+v},${224+v})`;g.fillRect(i*128,j*128,128,128)}
@@ -1399,7 +1411,7 @@ function legPath(ax,az,bx,bz,y){if(legOK(ax,az,bx,bz,y))return[[bx,bz]];
     for(const k of H)if(k!==h&&legOK(h[0],h[1],k[0],k[1],y)&&legOK(k[0],k[1],bx,bz,y))return[h,k,[bx,bz]]}
   return null}
 function pathTo(a,x,z,ty){const ay=lvAt(a.y||0);if(ay===ty)return legPath(a.x,a.z,x,z,ay);
-  for(const L of[...(MAP.lifts||[])].sort(()=>Math.random()-.5)){const[f,t]=ay<ty?L.up:L.down,p1=legPath(a.x,a.z,f[0],f[1],ay),p2=p1&&legPath(t[0],t[1],x,z,ty);if(p2)return[...p1,[t[0],t[1]],...p2]}return null}
+  for(const L of[...(MAP.lifts||[])].filter(L=>L.a===undefined||L.a===Math.min(ay,ty)&&L.b===Math.max(ay,ty)).sort(()=>Math.random()-.5)){const[f,t]=ay<ty?L.up:L.down,p1=legPath(a.x,a.z,f[0],f[1],ay),p2=p1&&legPath(t[0],t[1],x,z,ty);if(p2)return[...p1,[t[0],t[1]],...p2]}return null}
 function pickPOI(a){const tot=POIS.reduce((n,q)=>n+q.w,0);for(let i=0;i<10;i++){let r=Math.random()*tot,p=POIS[0];for(const q of POIS){r-=q.w;if(r<=0){p=q;break}}const ty=p.y||0;let x,z;
   if(p.ring){const ang=rand(0,6.283),r=rand(p.ring[2],p.ring[3]);x=p.ring[0]+Math.sin(ang)*r;z=p.ring[1]+Math.cos(ang)*r}else{x=rand(p.x0,p.x1);z=rand(p.z0,p.z1)}
   if(blockedAt(x,z,.35,ty))continue;const path=a.mode?pathTo(a,x,z,ty):[[x,z]];if(!path)continue;
@@ -2749,7 +2761,7 @@ function frame(now){requestAnimationFrame(frame);if(coverEls.some(e=>!e.hidden))
 const TIPS=[`Astuce : en Disguise, copie l'apparence d'un passant avec ${K('copy')}`,`Astuce : en Prop Hunt, ${K('freeze')} fige ton objet sur place`,'Astuce : en Murder, ramasse 5 indices pour obtenir un pistolet','Astuce : en Prop Hunt, tirer sur un faux objet coûte de la vie au chasseur','Astuce : règle la qualité graphique dans les paramètres','Astuce : change tes touches dans les paramètres'];
 let tipI=Math.random()*TIPS.length|0;const tipT=setInterval(()=>{const t=$('ltip');if(!t)return clearInterval(tipT);t.style.opacity=0;setTimeout(()=>{t.textContent=TIPS[tipI++%TIPS.length];t.style.opacity=1},300)},2600);$('ltip').textContent=TIPS[tipI++%TIPS.length];
 loadAssets().catch(e=>{console.warn('Personnages 3D indisponibles, retour aux formes simples',e);REAL=false}).finally(()=>{toMenu();show('title');const L=$('loading');L.classList.add('done');setTimeout(()=>L.remove(),600);clearInterval(tipT);const tl=$('tLogo');tl.classList.replace('idle','intro');setTimeout(()=>tl.classList.replace('intro','idle'),1300);$('startB').focus();requestAnimationFrame(frame)});
-window.__W=W;W.finish=finish;W.busyShow=busyShow;W.busyHide=busyHide;W.WH=WH;W.openWheel=openWheel;W.whSel=whSel;W.whGo=whGo;W.SFXB=SFXB;W.mus=()=>MUS;W.hearAt=hearAt;W.SET=SET;W.keys=keys;W.pathTo=pathTo;W.legPath=legPath;W.colliders=colliders;W.POIS=POIS;W.groundAt=groundAt;W.setMap=setMap;W.MAPS=MAPS;W.vc=VC;W.MU=MU;W.cam=cam;W.canSee=canSee;W.sim=n=>{for(let i=0;i<n;i++){W.time+=.05;W.npcs.forEach(a=>updateNPC(a,.05));physics()}};window.__start=start;W.humanShoot=humanShoot;W.camera=camera;W.aimPose=aimPose;W.animate=animate;W.hostState=hostState;W.setLook=setLook;W.lookTarget=lookTarget;W.copyLook=copyLook;W.throwNoise=throwNoise;W.SET=SET;W.PROPS=PROPS;W.PT=PT;W.becomeProp=becomeProp;W.propLook=propLook;W.doTaunt=doTaunt;W.setProp=setProp;W.MU=MU;W.myRec=myRec;W.byPid=byPid;W.pidOf=pidOf;W.participants=participants;W.murderPick=murderPick;W.stabTarget=stabTarget;
+window.__W=W;W.PROPS=PROPS;W.finish=finish;W.busyShow=busyShow;W.busyHide=busyHide;W.WH=WH;W.openWheel=openWheel;W.whSel=whSel;W.whGo=whGo;W.SFXB=SFXB;W.mus=()=>MUS;W.hearAt=hearAt;W.SET=SET;W.keys=keys;W.pathTo=pathTo;W.legPath=legPath;W.colliders=colliders;W.POIS=POIS;W.groundAt=groundAt;W.setMap=setMap;W.MAPS=MAPS;W.vc=VC;W.MU=MU;W.cam=cam;W.canSee=canSee;W.sim=n=>{for(let i=0;i<n;i++){W.time+=.05;W.npcs.forEach(a=>updateNPC(a,.05));physics()}};window.__start=start;W.humanShoot=humanShoot;W.camera=camera;W.aimPose=aimPose;W.animate=animate;W.hostState=hostState;W.setLook=setLook;W.lookTarget=lookTarget;W.copyLook=copyLook;W.throwNoise=throwNoise;W.SET=SET;W.PROPS=PROPS;W.PT=PT;W.becomeProp=becomeProp;W.propLook=propLook;W.doTaunt=doTaunt;W.setProp=setProp;W.MU=MU;W.myRec=myRec;W.byPid=byPid;W.pidOf=pidOf;W.participants=participants;W.murderPick=murderPick;W.stabTarget=stabTarget;
 }
 </script>
 </body>
