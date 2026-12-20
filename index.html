@@ -1511,7 +1511,7 @@ function makeAgent(kind,ap,modelName){
   const name=modelName||(hl?pick(HUNTER_MODELS):nextModel());
   const real=REAL?buildReal(name,hl):null;
   const a={kind,ap,real,mi:Math.max(0,(hl?HUNTER_MODELS:NPC_MODELS).indexOf(name)),mesh:real?real.root:buildHuman(ap,hl),x:0,z:0,y:0,vy:0,heading:rand(-3,3),speed:0,mode:'idle',timer:rand(0,3),tx:0,tz:0,step:rand(0,6),
-    emote:null,alive:true,hp:100,deadT:0,look:0,prog:{x:0,z:0,t:0},flee:0,fx:0,fz:0,r:.28,walkSpeed:rand(1.05,1.4),aim:false};
+    emote:null,alive:true,hp:100,deadT:0,look:0,prog:{x:0,z:0,t:0},flee:0,fx:0,fz:0,r:.28,walkSpeed:rand(1.5,1.95),aim:false};
   a.u=a.mesh.userData;W.agents.push(a);return a}
 function setLook(a,mi,ap){ // le caché prend l'apparence d'un passant
   scene.remove(a.mesh);if(ap)a.ap=ap;
@@ -1576,7 +1576,7 @@ function updateNPC(a,dt){
   if(!a.alive){deadAnim(a,dt);return}
   let spd=0;
   if(a.flee>0){if(a.seat)standUp(a);freeSeat(a);leaveGroup(a);
-    a.flee-=dt;const dx=a.x-a.fx,dz=a.z-a.fz,d=Math.hypot(dx,dz)||1;spd=3.6;a.emote=null;steer(a,dx/d,dz/d,dt,spd,8);if(a.flee<=0){a.mode='idle';a.timer=rand(1,3)}}
+    a.flee-=dt;const dx=a.x-a.fx,dz=a.z-a.fz,d=Math.hypot(dx,dz)||1;spd=5;a.emote=null;steer(a,dx/d,dz/d,dt,spd,8);if(a.flee<=0){a.mode='idle';a.timer=rand(1,3)}}
   else if(a.mode==='sit'){const q=a.seat;a.sitK=Math.min(1,a.sitK+dt*2.2);a.x=lerp(a.sx,q.x,a.sitK);a.z=lerp(a.sz,q.z,a.sitK);
     a.heading=lerpAngle(a.heading,q.face,Math.min(1,dt*9));a.emote=q.clip;a.timer-=dt;if(a.timer<=0)standUp(a)}
   else if(a.mode==='walk'){const dx=a.tx-a.x,dz=a.tz-a.z,d=Math.hypot(dx,dz);
@@ -1661,13 +1661,13 @@ function updatePlayer(dt){
   if(frozen)ix=iz=0;
   const fx=Math.sin(cam.yaw),fz=Math.cos(cam.yaw),rx=-fz,rz=fx;
   let dx=fx*iz+rx*ix,dz=fz*iz+rz*ix;const len=Math.hypot(dx,dz);
-  const moving=len>0,run=moving&&(keys.ShiftLeft||keys.ShiftRight),spd=moving?(run?4:1.25):0;
+  const moving=len>0,run=moving&&(keys.ShiftLeft||keys.ShiftRight),spd=moving?(run?5.8:1.8):0;
   const prev=p.heading;
   if(p.seat){if(moving||keys.Space){standUp(p);p.emote=null}else{const q=p.seat;p.sitK=Math.min(1,p.sitK+dt*2.2);p.x=lerp(p.sx,q.x,p.sitK);p.z=lerp(p.sz,q.z,p.sitK);p.heading=lerpAngle(p.heading,q.face,Math.min(1,dt*9));p.emote=q.clip}}
   if(p.seat){}else if(moving){dx/=len;dz/=len;p.emote=null;p.heading=lerpAngle(p.heading,Math.atan2(dx,dz),Math.min(1,dt*10));p.x+=dx*spd*dt;p.z+=dz*spd*dt}
   else if(hunter||p.gun)p.heading=lerpAngle(p.heading,cam.yaw,Math.min(1,dt*8));
   p.turn=lerp(p.turn||0,Math.abs(wrap(p.heading-prev))/dt,Math.min(1,dt*6));
-  if(keys.Space&&p.onG!==false&&!air(p)&&!frozen){p.vy=4.6;p.emote=null}
+  if(keys.Space&&p.onG!==false&&!air(p)&&!frozen){p.vy=5.9;p.emote=null}
   fall(p,dt);
   if(p.emote==='wave'){p.waveT-=dt;if(p.waveT<=0)p.emote=null}
   p.speed=lerp(p.speed,spd,Math.min(1,dt*10));
@@ -1725,25 +1725,25 @@ function updateHunter(h,dt){
   h.fireCd-=dt;
   if(h.state==='patrol'){
     if(Math.hypot(h.tx-h.x,h.tz-h.z)<1||stuck(h,dt))pickTarget(h,10,35);
-    spd=1.3;moveTo(h,h.tx,h.tz,spd,dt);
+    spd=1.8;moveTo(h,h.tx,h.tz,spd,dt);
     h.timer-=dt;if(h.timer<=0){h.timer=rand(2,5);const t=chooseInspect(h);if(t){h.state='inspect';h.target=t;h.stare=0;h.inspT=0}}
     if(top>55&&h.state==='patrol'){const p=W.hiders.find(q=>q.alive&&susOf(h,q)===top&&canSee(h,q));if(p){h.state='inspect';h.target=p;h.stare=0;h.inspT=0}}
   }else if(h.state==='inspect'){
     const t=h.target;h.inspT+=dt;
     if(!t.alive||h.inspT>12){h.state='patrol';h.timer=rand(1,3)}
     else{const d=dist(h,t);
-      if(d>3.2&&h.stare===0){spd=1.5;moveTo(h,t.x,t.z,spd,dt)}
+      if(d>3.2&&h.stare===0){spd=2.1;moveTo(h,t.x,t.z,spd,dt)}
       else{h.aim=true;face(h,t,dt);h.stare+=dt;if(h.stare>2.4){decide(h,t);if(h.state==='inspect'){h.state='patrol';h.timer=rand(2,5)}}}}
   }else if(h.state==='chase'){
     const p=h.prey,sees=canSee(h,p);
     if(sees){h.unseen=0;h.lastX=p.x;h.lastZ=p.z;const d=dist(h,p);
       const crowd=W.agents.filter(n=>n!==p&&n.alive&&(n.kind==='npc'||n.hider)&&dist(n,p)<3.5).length;
       if(crowd>=3&&(p.susRate||0)<=0)h.sus.set(p,susOf(h,p)-14*dt);else if((p.susRate||0)>0)h.sus.set(p,100);
-      h.aim=true;if(d>7){spd=3.7;moveTo(h,p.x,p.z,spd,dt)}else face(h,p,dt);
-      if(d<26&&h.fireCd<=0){const acc=clamp(.75-d*.02-(p.speed>3?.2:0),.15,.9);shoot(h,p,acc);h.fireCd=1.2}
+      h.aim=true;if(d>7){spd=5.2;moveTo(h,p.x,p.z,spd,dt)}else face(h,p,dt);
+      if(d<26&&h.fireCd<=0){const acc=clamp(.75-d*.02-(p.speed>4?.2:0),.15,.9);shoot(h,p,acc);h.fireCd=1.2}
       if(susOf(h,p)<65){h.state='search';h.timer=4;h.sus.set(p,55);h.prey=null;if(p===W.player)toast('Le chasseur t\'a perdu dans la foule')}}
-    else{h.unseen+=dt;spd=3.7;const d=moveTo(h,h.lastX,h.lastZ,spd,dt);if(h.unseen>3.5||d<1){h.state='search';h.timer=5;h.sus.set(p,60);h.prey=null}}
-  }else if(h.state==='noise'){spd=2.6;const d=moveTo(h,h.nx,h.nz,spd,dt);h.timer-=dt;if(d<2||h.timer<=0||stuck(h,dt)){h.state='search';h.timer=4}
+    else{h.unseen+=dt;spd=5.2;const d=moveTo(h,h.lastX,h.lastZ,spd,dt);if(h.unseen>3.5||d<1){h.state='search';h.timer=5;h.sus.set(p,60);h.prey=null}}
+  }else if(h.state==='noise'){spd=3.6;const d=moveTo(h,h.nx,h.nz,spd,dt);h.timer-=dt;if(d<2||h.timer<=0||stuck(h,dt)){h.state='search';h.timer=4}
   }else if(h.state==='search'){h.heading+=dt*1.6;h.timer-=dt;if(h.timer<=0){h.state='patrol';h.timer=rand(1,3);pickTarget(h,10,35)}}
   h.susp=h.state==='chase'?100:top;
   h.speed=lerp(h.speed,spd,Math.min(1,dt*8));animate(h,dt);updInd(h);
@@ -1848,10 +1848,10 @@ function throwNoise(pickTy){const p=W.player;if(!p.hider||!p.alive)return;
   let t=d.y<-.01?-o.y/d.y:60;if(hit&&hit.distance<t)t=Math.max(0,hit.distance-.6);const q=o.clone().addScaledVector(d,t);
   let dx=q.x-p.x,dz=q.z-p.z,L=Math.hypot(dx,dz)||1;if(L>24){dx*=24/L;dz*=24/L}if(L<4){dx=Math.sin(cam.yaw)*6;dz=Math.cos(cam.yaw)*6}
   const x=clamp(p.x+dx,-BOUND+1,BOUND-1),z=clamp(p.z+dz,-BOUND+1,BOUND-1),ty=NOISES.includes(pickTy)?pickTy:pick(NOISES);
-  W.noiseN--;W.noiseCd=5;W.myNoise={k:++W.noiseK,x:x*10|0,z:z*10|0,t:NOISES.indexOf(ty)};
+  W.noiseN--;W.noiseCd=5;W.myNoise={k:++W.noiseK,x:x*10|0,z:z*10|0,y:(p.y||0)*10|0,t:NOISES.indexOf(ty)};
   toast('Bruit : '+SFX_LABEL[ty]);
-  noiseAt(x,z,ty,p,!W.net||W.net.host)}
-function noiseAt(x,z,ty,src,auth){playNoise(x,z,ty);if(src===W.player)W.pings.push({x,z,t:W.time});
+  noiseAt(x,z,ty,p,!W.net||W.net.host,p.y)}
+function noiseAt(x,z,ty,src,auth,y){playNoise(x,z,ty,y??src?.y);if(src===W.player)W.pings.push({x,z,t:W.time});
   if(W.role==='c'&&src!==W.player)toast('Bruit suspect entendu');
   if(!auth)return;
   for(const h of W.hunters){if(h.puppet||h.state==='chase')continue;const d=Math.hypot(h.x-x,h.z-z),k=clamp(1-d/HEAR,0,1);if(Math.random()>Math.sqrt(k))continue;const e=6+d*.3;h.state='noise';h.nx=x+rand(-e,e);h.nz=z+rand(-e,e);h.timer=14;h.prog={x:h.x,z:h.z,t:0}}
@@ -1984,9 +1984,9 @@ function propPlayer(p,dt){
   let ix=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),iz=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);
   if(W.posLock){if((ix||iz||keys.Space)&&!W.lockHintT){W.lockHintT=1;toast(`Objet figé : appuie sur ${K('freeze')} pour bouger`)}ix=iz=0}
   const fx=Math.sin(cam.yaw),fz=Math.cos(cam.yaw),rx=-fz,rz=fx;let dx=fx*iz+rx*ix,dz=fz*iz+rz*ix;const len=Math.hypot(dx,dz);
-  const moving=len>0,run=moving&&(keys.ShiftLeft||keys.ShiftRight),spd=moving?(run?4.2:2.4):0;
+  const moving=len>0,run=moving&&(keys.ShiftLeft||keys.ShiftRight),spd=moving?(run?5.8:3.2):0;
   if(moving){dx/=len;dz/=len;if(!W.rotLock)p.heading=lerpAngle(p.heading,Math.atan2(dx,dz),Math.min(1,dt*8));p.x+=dx*spd*dt;p.z+=dz*spd*dt}
-  if(keys.Space&&!air(p)&&!W.posLock)p.vy=4.2;
+  if(keys.Space&&!air(p)&&!W.posLock)p.vy=5.6;
   fall(p,dt);
   p.speed=lerp(p.speed,spd,Math.min(1,dt*10));p.susRate=0;p.why=[];propAnim(p,dt);ring.position.set(p.x,groundAt(p.x,p.z,p.y+.05)+.02,p.z)}
 // objet du décor visé par le caché (à moins de 5 m de lui)
@@ -2000,7 +2000,7 @@ function becomeProp(){const p=W.player;if(W.mode!=='prop'||!p.hider||!p.alive||W
   if(t.ti===p.prop){p.heading=t.ry;toast('Orientation copiée sur cet objet');return}
   p.heading=t.ry;setProp(p,t.ti);W.propCd=2;W.rotLock=true;toast(`Tu es maintenant : ${PT[t.ti].name} (${(SZ[PT[t.ti].sz]||'Moyen').toLowerCase()})`);
   if(!W.net||W.net.host)seenTransform(p)}
-function playTaunt(x,z,ty){if(!AC)return;const out=spatial(x,z),t0=AC.currentTime;
+function playTaunt(x,z,ty,y){if(!AC)return;const out=spatial(x,z,y),t0=AC.currentTime;
   if(playSfx(ty,out))return;
   if(ty==='sifflet'){const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(900,t0);o.frequency.exponentialRampToValueAtTime(2500,t0+.32);o.frequency.exponentialRampToValueAtTime(1000,t0+.8);
     g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(.28,t0+.04);g.gain.setValueAtTime(.28,t0+.72);g.gain.exponentialRampToValueAtTime(.001,t0+.9);o.connect(g).connect(out);o.start(t0);o.stop(t0+.92)}
@@ -2009,7 +2009,7 @@ function playTaunt(x,z,ty){if(!AC)return;const out=spatial(x,z),t0=AC.currentTim
   else for(const[t,d]of[[0,.22],[.3,.5]]){const g=AC.createGain();g.gain.setValueAtTime(.1,t0+t);g.gain.setValueAtTime(.0001,t0+t+d);g.connect(out);
     for(const fq of[392,494]){const o=AC.createOscillator();o.type='square';o.frequency.value=fq;o.connect(g);o.start(t0+t);o.stop(t0+t+d)}}}
 // provocation : le son trahit l'objet, à quelques mètres près
-function tauntAt(x,z,ty,src,auth){playTaunt(x,z,ty);const ox=x,oz=z;if(src===W.player)W.pings.push({x,z,t:W.time});
+function tauntAt(x,z,ty,src,auth,y){playTaunt(x,z,ty,y??src?.y);const ox=x,oz=z;if(src===W.player)W.pings.push({x,z,t:W.time});
   if(src)src.heard=W.time;if(!auth)return;
   for(const h of W.hunters){if(!h.alive||h.puppet||h.state==='chase')continue;const d=Math.hypot(h.x-x,h.z-z),k=clamp(1-d/HEAR,0,1);if(Math.random()>Math.sqrt(k))continue;const e=6+d*.3;h.state='noise';h.nx=ox+rand(-e,e);h.nz=oz+rand(-e,e);h.timer=12;h.prog={x:h.x,z:h.z,t:0}}}
 function doTaunt(auto,si){const p=W.player;if(W.mode!=='prop'||!p.hider||!p.alive)return;if(!auto&&W.tauntCd>0)return;
@@ -2045,20 +2045,20 @@ function updateHunterProp(h,dt){let spd=0;h.aim=false;h.fireCd-=dt;
   if(W.grace>0){h.speed=0;animate(h,dt);updInd(h);return}
   for(const p of W.hiders){if(!p.alive||p.speed<=.4||dist(h,p)>22||!canSee(h,p))continue;p.movedT=W.time;
     if(h.state!=='chase'){h.state='chase';h.prey=p;h.unseen=0;h.still=0;if(p===W.player){alertSnd();toast('Un chasseur t\'a vu bouger !')}}break}
-  if(h.state==='patrol'){if(Math.hypot(h.tx-h.x,h.tz-h.z)<1||stuck(h,dt))pickTarget(h,8,30);spd=1.5;moveTo(h,h.tx,h.tz,spd,dt);
+  if(h.state==='patrol'){if(Math.hypot(h.tx-h.x,h.tz-h.z)<1||stuck(h,dt))pickTarget(h,8,30);spd=2.1;moveTo(h,h.tx,h.tz,spd,dt);
     h.timer-=dt;if(h.timer<=0){h.timer=rand(1.5,4);const t=pickPropInspect(h);if(t){h.state='inspect';h.target=t;h.stare=0;h.inspT=0}}}
   else if(h.state==='inspect'){const t=h.target;h.inspT+=dt;
     if(t.alive===false||h.inspT>10){h.state='patrol';h.timer=rand(1,2)}
-    else{const d=dist(h,t);if(d>3&&h.stare===0){spd=1.6;moveTo(h,t.x,t.z,spd,dt)}
+    else{const d=dist(h,t);if(d>3&&h.stare===0){spd=2.2;moveTo(h,t.x,t.z,spd,dt)}
       else{h.aim=true;face(h,t,dt);h.stare+=dt;if(h.stare>1.6){decideProp(h,t);if(h.state==='inspect'){h.state='patrol';h.timer=rand(2,4)}}}}}
   else if(h.state==='chase'){const p=h.prey;
     if(!p||!p.alive){h.state='search';h.timer=3;h.prey=null}
     else{const d=dist(h,p);
-      if(canSee(h,p)){h.unseen=0;h.lastX=p.x;h.lastZ=p.z;h.aim=true;if(d>9){spd=3.4;moveTo(h,p.x,p.z,spd,dt)}else face(h,p,dt);
-        if(d<24&&h.fireCd<=0){shootProp(h,p,clamp(.8-d*.02-(p.speed>3?.25:0),.2,.9));h.fireCd=.9}
+      if(canSee(h,p)){h.unseen=0;h.lastX=p.x;h.lastZ=p.z;h.aim=true;if(d>9){spd=4.8;moveTo(h,p.x,p.z,spd,dt)}else face(h,p,dt);
+        if(d<24&&h.fireCd<=0){shootProp(h,p,clamp(.8-d*.02-(p.speed>4?.25:0),.2,.9));h.fireCd=.9}
         if(p.speed<.2){h.still=(h.still||0)+dt;if(h.still>5){h.still=0;h.state='inspect';h.target=p;h.stare=0;h.inspT=0}}else h.still=0}
-      else{h.unseen+=dt;spd=3.4;const dd=moveTo(h,h.lastX,h.lastZ,spd,dt);if(h.unseen>3||dd<1){h.state='search';h.timer=4;h.prey=null}}}}
-  else if(h.state==='noise'){spd=2.8;const d=moveTo(h,h.nx,h.nz,spd,dt);h.timer-=dt;if(d<2.5||h.timer<=0||stuck(h,dt)){h.state='search';h.timer=3}}
+      else{h.unseen+=dt;spd=4.8;const dd=moveTo(h,h.lastX,h.lastZ,spd,dt);if(h.unseen>3||dd<1){h.state='search';h.timer=4;h.prey=null}}}}
+  else if(h.state==='noise'){spd=3.9;const d=moveTo(h,h.nx,h.nz,spd,dt);h.timer-=dt;if(d<2.5||h.timer<=0||stuck(h,dt)){h.state='search';h.timer=3}}
   else{h.heading+=dt*1.5;h.timer-=dt;if(h.timer<=0){const t=pickPropInspect(h);if(t){h.state='inspect';h.target=t;h.stare=0;h.inspT=0}else{h.state='patrol';h.timer=rand(1,3);pickTarget(h,8,30)}}}
   h.susp=h.state==='chase'?100:h.state==='inspect'?50:0;h.speed=lerp(h.speed,spd,Math.min(1,dt*8));animate(h,dt);updInd(h)}
 // objets ordinateur (quand aucun joueur ne se cache) : collés à un objet du même type, ils provoquent de temps en temps
@@ -2068,7 +2068,7 @@ function spawnBots(n){for(let i=0;i<n;i++){const b=makeAgent('bot',appearance())
     if(blocked(x,z,.45)||CORNERS.some(([cx,cz])=>Math.hypot(cx-x,cz-z)<18)||W.bots.some(q=>Math.hypot(q.x-x,q.z-z)<6))continue;b.x=x;b.z=z;ti=o.ti;b.heading=o.ry;break}
   setProp(b,ti,true);W.bots.push(b);W.hiders.push(b)}}
 function updateBot(b,dt){if(!b.alive){deadAnim(b,dt);return}let spd=0;
-  if(W.grace<=0){b.tauntT-=dt;if(b.tauntT<=0){b.tauntT=AUTO_T*rand(.7,1);const ty=12;W.ev.push([++W.evK,b.x*10|0,b.z*10|0,ty]);if(W.ev.length>8)W.ev.shift();tauntAt(b.x,b.z,TAUNTS[ty],b,true)}}
+  if(W.grace<=0){b.tauntT-=dt;if(b.tauntT<=0){b.tauntT=AUTO_T*rand(.7,1);const ty=12;W.ev.push([++W.evK,b.x*10|0,b.z*10|0,ty,(b.y||0)*10|0]);if(W.ev.length>8)W.ev.shift();tauntAt(b.x,b.z,TAUNTS[ty],b,true)}}
   if(b.hitT>.25&&b.flee<=0&&b.hitFrom){b.flee=2.4;b.fx=b.hitFrom.x;b.fz=b.hitFrom.z}
   if(b.flee>0){b.flee-=dt;const dx=b.x-b.fx,dz=b.z-b.fz,d=Math.hypot(dx,dz)||1;spd=3.8;steer(b,dx/d,dz/d,dt,spd,6)}
   b.speed=lerp(b.speed,spd,Math.min(1,dt*8));propAnim(b,dt)}
@@ -2132,13 +2132,13 @@ function murderPose(a,R,dt){if(a.gun)ensureGun(a);
 function label2(txt){const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');g.font='600 30px Barlow, sans-serif';g.textAlign='center';g.textBaseline='middle';
   g.fillStyle='rgba(10,14,20,.62)';const w=Math.min(250,g.measureText(txt).width+26);g.fillRect(128-w/2,10,w,44);g.fillStyle='#f3f5f7';g.fillText(txt,128,33);
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,fog:true}));s.scale.set(1.2,.3,1);scene.add(s);return s}
-function playScream(x,z){if(!AC)return;const out=spatial(x,z),t0=AC.currentTime,o=AC.createOscillator(),f=AC.createBiquadFilter(),g=AC.createGain();
+function playScream(x,z,y){if(!AC)return;const out=spatial(x,z,y),t0=AC.currentTime,o=AC.createOscillator(),f=AC.createBiquadFilter(),g=AC.createGain();
   o.type='sawtooth';o.frequency.setValueAtTime(rand(620,820),t0);o.frequency.exponentialRampToValueAtTime(rand(220,300),t0+.7);f.type='bandpass';f.frequency.value=1100;f.Q.value=2.5;
   g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(.55,t0+.05);g.gain.exponentialRampToValueAtTime(.001,t0+.75);o.connect(f).connect(g).connect(out);o.start(t0);o.stop(t0+.8)}
 function playSwish(){if(!AC)return;const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=noiseBuf(.18,2);f.type='highpass';f.frequency.value=2500;g.gain.value=.35;s.connect(f).connect(g).connect(MG);s.start()}
 function deathFx(a){const m=new THREE.Mesh(new THREE.CircleGeometry(.9,22),new THREE.MeshStandardMaterial({color:'#4f0808',roughness:.3,transparent:true,opacity:.88,depthWrite:false}));
   let ox=rand(-.2,.2),oz=rand(-.2,.2);if(a.hitFrom){const dx=a.x-a.hitFrom.x,dz=a.z-a.hitFrom.z,L=Math.hypot(dx,dz)||1;ox+=dx/L*.75;oz+=dz/L*.75}m.rotation.x=-Math.PI/2;m.position.set(a.x+ox,groundAt(a.x,a.z,a.y+.1)+.015,a.z+oz);m.scale.setScalar(.15);scene.add(m);MU.decals.push({m,s:0});
-  if(a.real?.gun)a.real.gun.visible=false;if(a.real?.knife)a.real.knife.visible=false;if(a.mlabel)a.mlabel.visible=false;playScream(a.x,a.z)}
+  if(a.real?.gun)a.real.gun.visible=false;if(a.real?.knife)a.real.knife.visible=false;if(a.mlabel)a.mlabel.visible=false;playScream(a.x,a.z,a.y)}
 function clearMurder(){for(const c of MU.clues)scene.remove(c.m);MU.clues=[];for(const d of MU.decals){scene.remove(d.m);d.m.geometry.dispose()}MU.decals=[];
   if(MU.dgMesh){scene.remove(MU.dgMesh);MU.dgMesh=null}MU.dg=null;W.mrec={};setAmbience(false)}
 // ---- hôte : mise en place et arbitrage ----
@@ -2187,7 +2187,7 @@ function murdererBot(a,r,dt){a.killCd=(a.killCd??rand(14,22))-dt;
     const c=participants().filter(o=>o!==a&&o.alive&&recOf(o)?.mr!=='m');if(!c.length)return false;
     c.sort((u,v)=>crowdAt(u)-crowdAt(v));a.victim=pick(c.slice(0,3));a.huntT=0;if(a.seat)standUp(a);freeSeat(a);leaveGroup(a);a.emote=null;a.flee=0}
   const v=a.victim,d=dist(a,v);a.huntT+=dt;let spd=0;
-  if(d>1.25){spd=d<6?2.5:1.35;steer(a,(v.x-a.x)/d,(v.z-a.z)/d,dt,spd,7)}else face(a,v,dt);
+  if(d>1.25){spd=d<6?3.5:1.9;steer(a,(v.x-a.x)/d,(v.z-a.z)/d,dt,spd,7)}else face(a,v,dt);
   a.kfB=d<4.5;
   if(d<1.7){const wit=witnesses(a,v);if(wit===0||(a.huntT>20&&wit<=1)){a.stabT=.35;r.kf=1;W.mev.push([++W.mevK,'s',pidOf(a)]);if(W.mev.length>10)W.mev.shift();
     murderKill(v,a,'knife');a.victim=null;a.killCd=rand(18,32);a.kfB=false;pickTarget(a,8,22);a.mode='walk'}}
@@ -2199,7 +2199,7 @@ function murderBot(a,dt){const r=recOf(a);if(!r||!a.alive)return false;r.kf=a.kf
   if(a.knows&&!a.knows.alive)a.knows=null;
   if(!a.knows)for(const o of participants()){if(o!==a&&o.alive&&recOf(o)?.kf&&dist(a,o)<11&&canSee(a,o)){a.knows=o;if(!r.gun&&a.flee<=0){a.flee=3;a.fx=o.x;a.fz=o.z}break}}
   if(r.gun&&a.knows){const t=a.knows,d=dist(a,t);let spd=0;a.fireCd=(a.fireCd||0)-dt;if(a.seat)standUp(a);freeSeat(a);leaveGroup(a);a.emote=null;a.flee=0;
-    if(d<16&&!segHits(a.x,a.z,t.x,t.z,0,1.4)){face(a,t,dt);if(a.fireCd<=0){a.fireCd=2.2;botShoot(a,t,clamp(.85-d*.03,.35,.8))}}else{spd=3.3;moveTo(a,t.x,t.z,spd,dt)}
+    if(d<16&&!segHits(a.x,a.z,t.x,t.z,0,1.4)){face(a,t,dt);if(a.fireCd<=0){a.fireCd=2.2;botShoot(a,t,clamp(.85-d*.03,.35,.8))}}else{spd=4.6;moveTo(a,t.x,t.z,spd,dt)}
     a.speed=lerp(a.speed,spd,Math.min(1,dt*8));animate(a,dt);return true}
   if(a.knows&&!r.gun&&a.flee<=0&&dist(a,a.knows)<12){a.flee=2.5;a.fx=a.knows.x;a.fz=a.knows.z}
   if(MU.dg&&!r.gun&&r.blind<=0&&a.flee<=0){const d=Math.hypot(a.x-MU.dg[0],a.z-MU.dg[1]);if(d<1.5)pickGun(a);else if(d<12){if(a.seat)standUp(a);freeSeat(a);leaveGroup(a);a.mode='walk';a.tx=MU.dg[0];a.tz=MU.dg[1];a.poi=null}}
@@ -2305,12 +2305,30 @@ setInterval(musicTick,50);
 function noiseBuf(len,pow){const n=AC.sampleRate*len|0,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,pow);return b}
 // portée des bruits : fort tout près, de plus en plus faible et étouffé avec la distance, inaudible au-delà de HEAR mètres
 const HEAR=55;
-function hearAt(x,z){const L=W.player||{x:camera.position.x,z:camera.position.z},d=Math.hypot(x-L.x,z-L.z);return Math.pow(clamp(1-d/HEAR,0,1),1.6)}
-function spatial(x,z){const L=W.player||{x:camera.position.x,z:camera.position.z},dx=x-L.x,dz=z-L.z,d=Math.hypot(dx,dz),y=cam.yaw;
-  const g=AC.createGain();g.gain.value=hearAt(x,z);const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=900+19000*Math.pow(clamp(1-d/HEAR,0,1),2);
-  const pn=AC.createStereoPanner();pn.pan.value=d<.5?0:clamp((-dx*Math.cos(y)+dz*Math.sin(y))/d,-1,1)*Math.min(1,d/6);g.connect(f).connect(pn).connect(MG);return g}
+// son en 3D : distance réelle (y compris en hauteur), direction autour de la tête (HRTF : gauche/droite, devant/derrière, haut/bas),
+// et un étage entre les deux étouffe le son (plus sourd et plus grave s'il vient d'en dessous). Mis à jour en continu pendant que le son joue.
+function lisPos(){const p=W.player;return p&&W.state!=='menu'?{x:p.x,y:(p.y||0)+1.5,z:p.z}:{x:camera.position.x,y:camera.position.y,z:camera.position.z}}
+function sndCalc(x,z,y){const L=lisPos();if(y==null)y=L.y-1.5;const dx=x-L.x,dy=y+1.2-L.y,dz=z-L.z,dh=Math.hypot(dx,dz),ady=Math.abs(dy),
+  fl=ady>2.3?Math.max(1,Math.round(ady/3.4)):0,d=Math.hypot(dh,dy*1.3),k=clamp(1-d/HEAR,0,1),below=fl&&dy<0,
+  gain=Math.pow(k,1.6)*Math.pow(.4,fl),freq=Math.max(220,(900+19000*k*k)*(fl?Math.pow(below?.2:.33,fl):1)),
+  yw=cam.yaw,rx=-Math.cos(yw),rz=Math.sin(yw),fx=Math.sin(yw),fz=Math.cos(yw);
+  let lx=dx*rx+dz*rz,lz=-(dx*fx+dz*fz),ly=dy;if(Math.hypot(lx,ly,lz)<.3)lz=-.3;
+  return{gain,freq,bass:below?8:fl?2:0,lx,ly,lz,fl,d}}
+function hearAt(x,z,y){return sndCalc(x,z,y).gain}
+const SRCS=[];
+function sndSet(S,now){const c=sndCalc(S.x,S.z,S.y),t=AC.currentTime,tc=now?0:.06,pn=S.pn;
+  const st=(prm,v)=>now?prm.setValueAtTime(v,t):prm.setTargetAtTime(v,t,tc);
+  st(S.vol.gain,c.gain);st(S.f.frequency,c.freq);st(S.sh.gain,c.bass);
+  if(pn.positionX){st(pn.positionX,c.lx);st(pn.positionY,c.ly);st(pn.positionZ,c.lz)}else pn.setPosition(c.lx,c.ly,c.lz);return c}
+function spatial(x,z,y){const inp=AC.createGain(),sh=AC.createBiquadFilter(),f=AC.createBiquadFilter(),vol=AC.createGain(),pn=AC.createPanner();
+  sh.type='lowshelf';sh.frequency.value=220;f.type='lowpass';pn.panningModel='HRTF';pn.distanceModel='linear';pn.rolloffFactor=0;pn.refDistance=1;pn.maxDistance=1e4;
+  inp.connect(sh).connect(f).connect(vol).connect(pn).connect(MG);
+  const S={x,z,y,inp,sh,f,vol,pn,end:AC.currentTime+20};sndSet(S,true);SRCS.push(S);return inp}
+function sndTick(){if(!AC||!SRCS.length)return;const t=AC.currentTime;
+  for(let i=SRCS.length-1;i>=0;i--){const S=SRCS[i];if(t>S.end){try{S.pn.disconnect()}catch(e){}SRCS.splice(i,1)}else sndSet(S,false)}}
+setInterval(sndTick,40);
 const NOISES=SFX_NAMES;
-function playNoise(x,z,ty){if(!AC)return;const out=spatial(x,z),t0=AC.currentTime;
+function playNoise(x,z,ty,y){if(!AC)return;const out=spatial(x,z,y),t0=AC.currentTime;
   if(playSfx(ty,out))return;if(!['petard','verre','alarme'].includes(ty))ty='petard';
   if(ty==='petard')for(let k=0;k<7;k++){const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=noiseBuf(.09,6);f.type='highpass';f.frequency.value=700;g.gain.value=.9;s.connect(f).connect(g).connect(out);s.start(t0+k*.11+Math.random()*.06)}
   else if(ty==='verre'){const s=AC.createBufferSource(),f=AC.createBiquadFilter();s.buffer=noiseBuf(.35,3);f.type='bandpass';f.frequency.value=5200;s.connect(f).connect(out);s.start(t0);
@@ -2684,7 +2702,7 @@ function netTick(dt){
       while(W.bots.length<nB){const k=W.bots.length,b=makeAgent('bot',appearance());Object.assign(b,{bot:true,hider:true,puppet:true,nick:'Un objet ordinateur'});b.x=pb[k*6]/10;b.z=pb[k*6+1]/10;b.heading=pb[k*6+2]/100;setProp(b,pb[k*6+3],true);W.bots.push(b)}
       W.bots.forEach((b,k)=>{const o=k*6;b.net=[pb[o]/10,pb[o+1]/10,pb[o+2]/100,pb[o+5]/10,0,0];if(b.alive&&pb[o+3]!==b.prop)setProp(b,pb[o+3]);if(!pb[o+4]&&b.alive){b.alive=false;b.deadT=0}});
       if(W.mode==='murder')applyMu(g.mu);
-      for(const e of g.ev||[])if(e[0]>N.lastEv){N.lastEv=e[0];tauntAt(e[1]/10,e[2]/10,TAUNTS[e[3]]||'auto',null,false)}
+      for(const e of g.ev||[])if(e[0]>N.lastEv){N.lastEv=e[0];tauntAt(e[1]/10,e[2]/10,TAUNTS[e[3]]||'auto',null,false,e[4]!=null?e[4]/10:undefined)}
       W.panics=(g.pan||[]).map(([x,z])=>({x:x/10,z:z/10,t:W.time}));
       const P=W.player;
       if(P&&(P.hider||W.mode==='prop')){const hp=g.hp?.[N.me];if(hp!=null&&hp<P.hp&&P.alive){$('flash').style.opacity=1;setTimeout(()=>$('flash').style.opacity=0,180)}if(hp!=null)P.hp=hp;if(P.alive&&P.hp<=0)(P.hider?hiderDown(P):hunterDown(P));W.mySus=g.su?.[N.me]}
@@ -2709,7 +2727,7 @@ function syncRemotes(peers){
     if(W.mode!=='prop'&&a.hider&&a.alive&&pr.m!=null&&(pr.m|0)!==a.mi){setLook(a,pr.m|0);if(N.host)seenChanging(a)}
     if(W.mode==='prop'&&a.hider&&a.alive&&pr.pt!=null&&(pr.pt|0)!==a.prop){setProp(a,pr.pt|0);if(N.host)seenTransform(a)}
     if(pr.tn&&pr.tn.k>(N.lastT[pe.peer]||0)){N.lastT[pe.peer]=pr.tn.k;tauntAt(a.x,a.z,TAUNTS[pr.tn.t]||'auto',a,N.host)}
-    if(pr.nz&&pr.nz.k>(N.lastN[pe.peer]||0)){N.lastN[pe.peer]=pr.nz.k;noiseAt(pr.nz.x/10,pr.nz.z/10,NOISES[pr.nz.t]||'getout',a,N.host)}
+    if(pr.nz&&pr.nz.k>(N.lastN[pe.peer]||0)){N.lastN[pe.peer]=pr.nz.k;noiseAt(pr.nz.x/10,pr.nz.z/10,NOISES[pr.nz.t]||'getout',a,N.host,pr.nz.y!=null?pr.nz.y/10:a.y)}
     if(pr.sh&&pr.sh.k>(N.last[pe.peer]||0)){N.last[pe.peer]=pr.sh.k;const e=pr.sh.e||[0,0,0];
       tracer(handPos(a),new THREE.Vector3(e[0]/10,e[1]/10,e[2]/10));bangAt(a.x,a.z);if(W.mode==='prop'&&pr.sh.t==='o')wobble(PROPS.objs[pr.sh.i]);if(N.host)applyShot(a,pr.sh)}
     if(W.mode==='murder'){if(N.host&&W.mrec[pe.peer])W.mrec[pe.peer].kf=pr.kf?1:0;
@@ -2944,7 +2962,7 @@ function frame(now){requestAnimationFrame(frame);if(coverEls.some(e=>!e.hidden))
 const TIPS=[`Astuce : en Disguise, copie l'apparence d'un passant avec ${K('copy')}`,`Astuce : en Prop Hunt, ${K('freeze')} fige ton objet sur place`,'Astuce : en Murder, ramasse 5 indices pour obtenir un pistolet','Astuce : en Prop Hunt, tirer sur un faux objet coûte de la vie au chasseur','Astuce : règle la qualité graphique dans les paramètres','Astuce : change tes touches dans les paramètres'];
 let tipI=Math.random()*TIPS.length|0;const tipT=setInterval(()=>{const t=$('ltip');if(!t)return clearInterval(tipT);t.style.opacity=0;setTimeout(()=>{t.textContent=TIPS[tipI++%TIPS.length];t.style.opacity=1},300)},2600);$('ltip').textContent=TIPS[tipI++%TIPS.length];
 loadAssets().catch(e=>{console.warn('Personnages 3D indisponibles, retour aux formes simples',e);REAL=false}).finally(()=>{toMenu();show('title');const L=$('loading');L.classList.add('done');setTimeout(()=>L.remove(),600);clearInterval(tipT);const tl=$('tLogo');tl.classList.replace('idle','intro');setTimeout(()=>tl.classList.replace('intro','idle'),1300);$('startB').focus();requestAnimationFrame(frame)});
-window.__W=W;W.PT=PT;W.setProp=setProp;W.propLook=propLook;W.PROPS=PROPS;W.finish=finish;W.busyShow=busyShow;W.busyHide=busyHide;W.WH=WH;W.openWheel=openWheel;W.whSel=whSel;W.whGo=whGo;W.SFXB=SFXB;W.mus=()=>MUS;W.hearAt=hearAt;W.SET=SET;W.keys=keys;W.pathTo=pathTo;W.legPath=legPath;W.colliders=colliders;W.POIS=POIS;W.groundAt=groundAt;W.setMap=setMap;W.MAPS=MAPS;W.vc=VC;W.MU=MU;W.cam=cam;W.canSee=canSee;W.sim=n=>{for(let i=0;i<n;i++){W.time+=.05;W.npcs.forEach(a=>updateNPC(a,.05));physics()}};window.__start=start;W.humanShoot=humanShoot;W.camera=camera;W.aimPose=aimPose;W.animate=animate;W.hostState=hostState;W.setLook=setLook;W.lookTarget=lookTarget;W.copyLook=copyLook;W.throwNoise=throwNoise;W.SET=SET;W.PROPS=PROPS;W.PT=PT;W.becomeProp=becomeProp;W.propLook=propLook;W.doTaunt=doTaunt;W.setProp=setProp;W.MU=MU;W.myRec=myRec;W.byPid=byPid;W.pidOf=pidOf;W.participants=participants;W.murderPick=murderPick;W.stabTarget=stabTarget;
+window.__W=W;W.sndCalc=sndCalc;W.SRCS=SRCS;W.PT=PT;W.setProp=setProp;W.propLook=propLook;W.PROPS=PROPS;W.finish=finish;W.busyShow=busyShow;W.busyHide=busyHide;W.WH=WH;W.openWheel=openWheel;W.whSel=whSel;W.whGo=whGo;W.SFXB=SFXB;W.mus=()=>MUS;W.hearAt=hearAt;W.SET=SET;W.keys=keys;W.pathTo=pathTo;W.legPath=legPath;W.colliders=colliders;W.POIS=POIS;W.groundAt=groundAt;W.setMap=setMap;W.MAPS=MAPS;W.vc=VC;W.MU=MU;W.cam=cam;W.canSee=canSee;W.sim=n=>{for(let i=0;i<n;i++){W.time+=.05;W.npcs.forEach(a=>updateNPC(a,.05));physics()}};window.__start=start;W.humanShoot=humanShoot;W.camera=camera;W.aimPose=aimPose;W.animate=animate;W.hostState=hostState;W.setLook=setLook;W.lookTarget=lookTarget;W.copyLook=copyLook;W.throwNoise=throwNoise;W.SET=SET;W.PROPS=PROPS;W.PT=PT;W.becomeProp=becomeProp;W.propLook=propLook;W.doTaunt=doTaunt;W.setProp=setProp;W.MU=MU;W.myRec=myRec;W.byPid=byPid;W.pidOf=pidOf;W.participants=participants;W.murderPick=murderPick;W.stabTarget=stabTarget;
 }
 </script>
 </body>
