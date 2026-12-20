@@ -157,8 +157,6 @@ kbd{font:600 13px Barlow,sans-serif;background:rgba(255,255,255,.14);padding:2px
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:grid;place-items:center;z-index:5;padding:16px}
 .mbox{background:#0d1218;border:1px solid var(--line);border-top:4px solid var(--org);padding:22px;width:min(440px,100%)}
 .mbox h3{color:#fff;font-size:28px;margin:0}.mbox p{color:#cfd5dc}
-#loading{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;font:700 30px 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.06em;background:#07090c}
-#loading .bar{width:min(320px,70vw)}#loading i{width:0;background:var(--org)}#loadp{font:500 14px Barlow,sans-serif;color:#cfd5dc;text-transform:none;letter-spacing:0}
 
 /* ---- micro-interactions ---- */
 /* interrupteur qui s'écrase quand on appuie */
@@ -326,21 +324,73 @@ kbd{align-self:start;background:color-mix(in srgb,var(--sc,var(--vio)) 30%,trans
 #title h1{filter:none}
 .qinfo{margin:4px 0 0;font-size:13px;color:var(--dim);min-height:0}.qinfo:empty{display:none}
 .about{margin:4px 0 0;font-size:14px;color:#cfd5dc}
+
+/* ---- logo en lettres colorées, chargement animé, transition de lancement ---- */
+.clogo{display:flex;justify-content:center;align-items:flex-end;margin:0;font:700 clamp(64px,12vw,168px)/.9 'Barlow Condensed',Impact,sans-serif;letter-spacing:.02em;filter:none;user-select:none}
+.clogo b{display:inline-block;color:var(--c);-webkit-text-stroke:.035em #1a0f33;paint-order:stroke fill;text-shadow:.06em .06em 0 #1a0f33,.1em .1em 0 color-mix(in srgb,var(--c) 45%,#1a0f33);transform-origin:50% 100%}
+.clogo b.dash{margin:0 .04em}
+#loading .clogo b{animation:lwave 1.25s cubic-bezier(.3,.9,.4,1) infinite;animation-delay:calc(var(--i)*.09s)}
+@keyframes lwave{0%,55%,100%{transform:translateY(0) scale(1,1)}15%{transform:translateY(-.22em) scale(.92,1.1) rotate(var(--r))}30%{transform:translateY(0) scale(1.12,.86)}40%{transform:translateY(0) scale(.97,1.04)}}
+.clogo.idle b{animation:iwave 3.6s ease-in-out infinite;animation-delay:calc(var(--i)*.14s)}
+@keyframes iwave{0%,70%,100%{transform:none}80%{transform:translateY(-.1em) rotate(var(--r))}90%{transform:translateY(0) scale(1.06,.94)}}
+.clogo.intro b{animation:drop .7s cubic-bezier(.2,1.5,.4,1) both;animation-delay:calc(var(--i)*.06s)}
+@keyframes drop{0%{opacity:0;transform:translateY(-1.2em) rotate(calc(var(--r)*4)) scale(.6)}100%{opacity:1;transform:none}}
+.clogo.go b{animation:fly .6s cubic-bezier(.5,-.4,.7,.2) forwards!important;animation-delay:calc(var(--i)*.03s)!important}
+@keyframes fly{30%{transform:translateY(.08em) scale(1.1,.85)}100%{transform:translate(calc(var(--dx)*1em),-2.6em) rotate(calc(var(--r)*9)) scale(.4);opacity:0}}
+#loading{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:16px;overflow:hidden;
+  background:radial-gradient(80% 80% at 50% 40%,#2a1660,#120a2a 70%);transition:opacity .55s ease,transform .55s ease}
+#loading.done{opacity:0;transform:scale(1.06);pointer-events:none}
+#loading .clogo{font-size:clamp(56px,11vw,150px)}
+.blobs i{position:absolute;width:42vmax;height:42vmax;border-radius:50%;filter:blur(60px);opacity:.45;animation:blob 9s ease-in-out infinite alternate}
+.blobs i:nth-child(1){background:#ff3d8b;left:-12vmax;top:-14vmax}.blobs i:nth-child(2){background:#22d8e6;right:-14vmax;top:-6vmax;animation-delay:-3s}
+.blobs i:nth-child(3){background:#ffd23f;left:10vmax;bottom:-22vmax;animation-delay:-5s}.blobs i:nth-child(4){background:#8b5cff;right:0;bottom:-18vmax;animation-delay:-7s}
+@keyframes blob{to{transform:translate(6vmax,4vmax) scale(1.15)}}
+.lmodes{position:relative;display:flex;gap:clamp(10px,2vw,22px)}
+.lmodes img{width:clamp(54px,8vw,92px);height:auto;filter:drop-shadow(0 8px 12px rgba(0,0,0,.45));animation:hop 1.8s cubic-bezier(.3,1.4,.5,1) infinite}
+.lmodes img:nth-child(2){animation-delay:.3s}.lmodes img:nth-child(3){animation-delay:.6s}
+@keyframes hop{0%,40%,100%{transform:none}15%{transform:translateY(-16px) rotate(-6deg)}28%{transform:translateY(0) scale(1.08,.92)}}
+.lbar{position:relative;width:min(420px,78vw);height:16px;background:rgba(255,255,255,.1);border:3px solid #1a0f33;box-shadow:0 0 0 2px rgba(255,255,255,.15);overflow:hidden}
+.lbar i{position:absolute;inset:0 auto 0 0;width:0;background:repeating-linear-gradient(120deg,rgba(255,255,255,.25) 0 10px,transparent 10px 20px),linear-gradient(90deg,#ffd23f,#ff3d8b,#8b5cff,#22d8e6);background-size:40px 100%,100% 100%;animation:stripes .6s linear infinite;transition:width .25s ease}
+@keyframes stripes{to{background-position:40px 0,0 0}}
+#loadp{position:relative;font:600 15px Barlow,sans-serif;color:#e9e4ff}
+#ltip{position:relative;margin:0;min-height:22px;font:500 15px Barlow,sans-serif;color:var(--yel);text-align:center;max-width:40ch;transition:opacity .3s}
+#wipe{position:fixed;inset:0;z-index:30;pointer-events:none;display:flex;transform:skewX(-14deg) scale(1.3)}
+#wipe i{flex:1;background:var(--c);transform:translateY(-110%)}
+#wipe i:nth-child(1){--c:#ffd23f}#wipe i:nth-child(2){--c:#ff8a1f}#wipe i:nth-child(3){--c:#ff3d8b}#wipe i:nth-child(4){--c:#8b5cff}#wipe i:nth-child(5){--c:#22d8e6}
+#wipe.on i{animation:wipe 1s cubic-bezier(.7,0,.3,1) forwards;animation-delay:calc(var(--k)*.05s)}
+#wipe i:nth-child(1){--k:0}#wipe i:nth-child(2){--k:1}#wipe i:nth-child(3){--k:2}#wipe i:nth-child(4){--k:3}#wipe i:nth-child(5){--k:4}
+@keyframes wipe{0%{transform:translateY(-110%)}42%,58%{transform:translateY(0)}100%{transform:translateY(110%)}}
+#home.enter .top,#home.enter .tab>*,#home.enter .bot{animation:rise .5s cubic-bezier(.2,1.3,.4,1) both}
+#home.enter .tab>*:nth-child(2){animation-delay:.06s}#home.enter .mcard{animation:cardin .6s cubic-bezier(.2,1.4,.4,1) both;animation-delay:calc(.12s + var(--n)*.08s)}
+#home.enter .mcard[data-m=disguise]{--n:0}#home.enter .mcard[data-m=prop]{--n:1}#home.enter .mcard[data-m=murder]{--n:2}
+@keyframes cardin{from{opacity:0;transform:translateY(30px) rotate(-3deg) scale(.9)}}
+.press.boom{animation:boom .35s ease forwards}
+@keyframes boom{50%{transform:scale(1.08);background:var(--yel);color:#1a0f33}100%{transform:scale(.6);opacity:0}}
+@media(prefers-reduced-motion:reduce){.clogo b,#loading .clogo b,.lmodes img,.blobs i,.lbar i{animation:none!important}#wipe{display:none}#home.enter *{animation:none!important}}
+.logo.clogo{font-size:32px;filter:none;justify-content:flex-start}.logo.clogo b{-webkit-text-stroke:.05em #1a0f33;text-shadow:.07em .07em 0 #1a0f33}
 </style>
 </head>
 <body>
 <div id="view"></div>
 
-<div id="loading"><div>Chargement des personnages…</div><div class="bar"><i id="loadbar"></i></div><div id="loadp">0 Mo</div></div>
+<div id="loading" role="status" aria-label="Chargement du jeu">
+  <div class="blobs" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div class="clogo" data-logo aria-label="Méli-Mélo"></div>
+  <div class="lmodes" aria-hidden="true"><img src="logos/disguise.webp" alt=""><img src="logos/prop.webp" alt=""><img src="logos/murder.webp" alt=""></div>
+  <div class="lbar"><i id="loadbar"></i></div>
+  <div id="loadp">0 Mo</div>
+  <p id="ltip"></p>
+</div>
+<div id="wipe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
 
 <section id="title" class="scr" hidden>
-  <h1><img class="tlogo" src="logos/meli-melo-logo.png" alt="Méli-Mélo" width="1153" height="304"></h1>
+  <h1 class="clogo idle" id="tLogo" data-logo aria-label="Méli-Mélo"></h1>
   <button class="press" id="startB">Appuie sur une touche pour commencer</button>
 </section>
 
 <section id="home" class="scr" hidden>
   <header class="top">
-    <div class="logo">MÉLI<span>-MÉLO</span></div>
+    <div class="logo clogo" data-logo aria-label="Méli-Mélo"></div>
     <nav id="tabs" class="pillbar"><button data-t="play" class="on">Jouer</button><button data-t="friends">Amis</button><button data-t="settings">Paramètres</button></nav>
     <button class="mebtn" id="meBtn" aria-haspopup="menu" aria-expanded="false"><span id="meName">Joueur</span><i id="netDot" title="Connexion en ligne"></i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg></button>
   </header>
@@ -399,7 +449,7 @@ kbd{align-self:start;background:color-mix(in srgb,var(--sc,var(--vio)) 30%,trans
 
 <section id="lobby" class="scr" hidden>
   <header class="top">
-    <div class="logo">MÉLI<span>-MÉLO</span></div>
+    <div class="logo clogo" data-logo aria-label="Méli-Mélo"></div>
     <div class="lcode">Code de la partie<b id="codeV">----</b></div>
     <button class="btn ghost hold" id="lback">Quitter le salon<small>Maintiens pour confirmer</small></button>
   </header>
@@ -1702,7 +1752,14 @@ function autoQuality(dt){if(SET.qual!=='auto'||document.hidden)return;AQ.t+=dt;A
   if(fps<38){if(AQ.pr>.55){AQ.pr=Math.max(.55,AQ.pr-.15);AQ.cool=3;setQuality()}else if(SET.shadow){SET.shadow=false;$('sShadow').checked=false;AQ.cool=3;applySet()}}
   else if(fps>57&&AQ.pr<Math.min(max,devicePixelRatio)){AQ.pr=Math.min(max,AQ.pr+.1);AQ.cool=6;setQuality()}}
 applySet();
-function leaveTitle(){if($('title').hidden)return;audio();show('home');tab('play')}
+let leaving=false;
+function leaveTitle(){if($('title').hidden||leaving)return;leaving=true;audio();
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;if(reduce){show('home');tab('play');leaving=false;return}
+  $('tLogo').classList.add('go');$('startB').classList.add('boom');
+  setTimeout(()=>{const w=$('wipe');w.classList.remove('on');void w.offsetWidth;w.classList.add('on')},280);
+  setTimeout(()=>{show('home');tab('play');const h=$('home');h.classList.remove('enter');void h.offsetWidth;h.classList.add('enter');
+    $('tLogo').classList.remove('go');$('startB').classList.remove('boom')},760);
+  setTimeout(()=>{$('wipe').classList.remove('on');$('home').classList.remove('enter');leaving=false},1700)}
 $('startB').onclick=leaveTitle;addEventListener('keydown',e=>{if(!$('title').hidden&&!e.repeat)leaveTitle()});
 $('quitB').onclick=()=>askQuit($('quitB'));$('cNo').onclick=closeQuit;$('confirm').addEventListener('pointerdown',e=>{if(e.target===$('confirm'))closeQuit()});
 holdBtn($('cYes'),1000,()=>{$('confirm').hidden=true;$('cBox').classList.remove('shown');if(W.net)leaveNet();show('title');$('startB').focus()});
@@ -1810,7 +1867,13 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
   W.fx=W.fx.filter(f=>f.life>0);
   renderer.render(scene,camera);
 }
-loadAssets().catch(e=>{console.warn('Personnages 3D indisponibles, retour aux formes simples',e);REAL=false}).finally(()=>{$('loading').remove();toMenu();show('title');$('startB').focus();requestAnimationFrame(frame)});
+/* Logo en lettres colorées */
+const LOGO_C=['#ffd23f','#ff8a1f','#ff3d8b','#b04dff','#ffffff','#22d8e6','#a6ff3d','#2f8cff','#ff3d4a'];
+for(const el of document.querySelectorAll('[data-logo]')){el.textContent='';[...'MÉLI-MÉLO'].forEach((ch,i)=>{const b=document.createElement('b');b.textContent=ch;b.setAttribute('aria-hidden','true');if(ch==='-')b.className='dash';
+  b.style.cssText=`--c:${LOGO_C[i]};--i:${i};--r:${(i%2?1:-1)*(3+i%3*2)}deg;--dx:${(i-4)*.35}`;el.append(b)})}
+const TIPS=['Astuce : en Disguise, copie l\'apparence d\'un passant avec X','Astuce : en Prop Hunt, G fige ton objet sur place','Astuce : en Murder, ramasse 5 indices pour obtenir un pistolet','Astuce : en Prop Hunt, tirer sur un faux objet coûte de la vie au chasseur','Astuce : règle la qualité graphique dans les paramètres'];
+let tipI=Math.random()*TIPS.length|0;const tipT=setInterval(()=>{const t=$('ltip');if(!t)return clearInterval(tipT);t.style.opacity=0;setTimeout(()=>{t.textContent=TIPS[tipI++%TIPS.length];t.style.opacity=1},300)},2600);$('ltip').textContent=TIPS[tipI++%TIPS.length];
+loadAssets().catch(e=>{console.warn('Personnages 3D indisponibles, retour aux formes simples',e);REAL=false}).finally(()=>{toMenu();show('title');const L=$('loading');L.classList.add('done');setTimeout(()=>L.remove(),600);clearInterval(tipT);const tl=$('tLogo');tl.classList.replace('idle','intro');setTimeout(()=>tl.classList.replace('intro','idle'),1300);$('startB').focus();requestAnimationFrame(frame)});
 window.__W=W;W.cam=cam;W.canSee=canSee;W.sim=n=>{for(let i=0;i<n;i++){W.time+=.05;W.npcs.forEach(a=>updateNPC(a,.05));physics()}};window.__start=start;W.humanShoot=humanShoot;W.camera=camera;W.aimPose=aimPose;W.animate=animate;W.hostState=hostState;W.setLook=setLook;W.lookTarget=lookTarget;W.copyLook=copyLook;W.throwNoise=throwNoise;W.SET=SET;W.PROPS=PROPS;W.PT=PT;W.becomeProp=becomeProp;W.propLook=propLook;W.doTaunt=doTaunt;W.setProp=setProp;W.MU=MU;W.myRec=myRec;W.byPid=byPid;W.pidOf=pidOf;W.participants=participants;W.murderPick=murderPick;W.stabTarget=stabTarget;
 }
 </script>
