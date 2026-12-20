@@ -340,7 +340,7 @@ kbd{align-self:start;background:color-mix(in srgb,var(--sc,var(--vio)) 30%,trans
 @keyframes fly{30%{transform:scale(1.08,.9)}100%{transform:translateY(-60vh) scale(.5) rotate(6deg);opacity:0}}
 .pgu-head{display:flex;align-items:baseline;gap:12px;margin:0 0 6px}.pgu-head span{font:600 13px Barlow,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--cyan)}.pgu-head b{font:700 26px 'Barlow Condensed',sans-serif}
 .flist.pgu li{border-style:solid;color:#fff}.flist.pgu b{animation:none;display:grid;place-items:center;font:700 18px 'Barlow Condensed',sans-serif;background:hsl(var(--h) 80% 58%);color:#1a0f33;border-radius:50%}.flist.pgu strong{font:600 17px Barlow,sans-serif}.flist.pgu li>span{color:var(--lime)}
-.pgu-note{color:#cfc8ee;margin:14px 0}.pgu-go{display:inline-flex;align-items:center;text-decoration:none;margin-top:12px}
+.pgu-note{color:#cfc8ee;margin:14px 0}.pgu-go{display:inline-flex;align-items:center;gap:10px;text-decoration:none;margin-top:12px}.pgu-go img{height:24px;width:auto}.pgu-head img{height:34px;width:auto;align-self:center}
 .keys kbd.kb{padding:0;border:0;background:none}.kbtn{min-width:64px;padding:5px 10px;font:700 15px 'Barlow Condensed',sans-serif;letter-spacing:.04em;color:#fff;background:rgba(255,255,255,.08);border:1px solid var(--line);border-bottom:3px solid var(--vio);cursor:pointer;transition:transform .12s,background .12s}
 .kbtn:hover{background:rgba(255,255,255,.16)}.kbtn:active{transform:translateY(1px)}.kbtn.wait{background:var(--yel);color:#1a0f33;border-bottom-color:var(--pink);animation:kpulse .8s ease-in-out infinite}
 @keyframes kpulse{50%{transform:scale(1.06)}}.keys.kfix{margin-top:10px;opacity:.8}#kbList{align-items:center}#kbReset{margin-top:12px}
@@ -1903,9 +1903,10 @@ const PGU_URL='https://playgamesuniverse.netlify.app';
   SET.nick=n;SET.pgu=n;SET.pguFr=(h.get('amis')||'').split(',').map(x=>x.trim().slice(0,16)).filter(Boolean).slice(0,100);
   try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}})();
 function renderFriends(){const box=$('frBox');box.textContent='';const mk=(t,c,txt)=>{const e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e};
-  const go=mk('a','btn pgu-go','Ouvrir Play Games Universe');go.href=PGU_URL+'/?connect=melimelo';if(window.claude?.use){go.target='_blank';go.rel='noopener'}
+  const pguImg=()=>{const i=mk('img');i.src='logos/pgu-logo.png';i.alt='';return i}; /* logo PGU (Play Games Universe) */
+  const go=mk('a','btn pgu-go','Ouvrir Play Games Universe');go.prepend(pguImg());go.href=PGU_URL+'/?connect=melimelo';if(window.claude?.use){go.target='_blank';go.rel='noopener'}
   if(!SET.pgu){const e=mk('div','empty');e.append(mk('b',null,'Retrouve tes amis avec le launcher'),mk('p',null,'Lance Méli-Mélo depuis Play Games Universe : ton pseudo PGU et tes amis PGU apparaîtront ici. Pour jouer ensemble, crée une partie et partage son code de 4 lettres.'),go);box.append(e);return}
-  const head=mk('div','pgu-head');head.append(mk('span',null,'Profil PGU'),mk('b',null,SET.pgu));box.append(head);
+  const head=mk('div','pgu-head');head.append(pguImg(),mk('span',null,'Profil PGU'),mk('b',null,SET.pgu));box.append(head);
   const fr=SET.pguFr||[];
   if(!fr.length){const e=mk('div','empty');e.append(mk('b',null,'Pas encore d\'amis PGU'),mk('p',null,'Ajoute tes amis depuis ton profil sur le launcher, puis relance Méli-Mélo depuis le launcher.'),go);box.append(e);return}
   const ul=mk('ul','flist pgu');ul.setAttribute('aria-label','Amis PGU');
