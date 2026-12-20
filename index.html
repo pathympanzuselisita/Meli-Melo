@@ -335,6 +335,7 @@ kbd{align-self:start;background:color-mix(in srgb,var(--sc,var(--vio)) 30%,trans
 @keyframes drop{0%{opacity:0;transform:translateY(-80px) scale(.7) rotate(-4deg)}100%{opacity:1;transform:none}}
 .clogo.go{animation:fly .6s cubic-bezier(.5,-.4,.7,.2) forwards!important}
 @keyframes fly{30%{transform:scale(1.08,.9)}100%{transform:translateY(-60vh) scale(.5) rotate(6deg);opacity:0}}
+#title{overflow:hidden;background:radial-gradient(80% 80% at 50% 40%,#2a1660,#120a2a 70%)}#title>h1,#title>button{position:relative}
 #loading{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:16px;overflow:hidden;
   background:radial-gradient(80% 80% at 50% 40%,#2a1660,#120a2a 70%);transition:opacity .55s ease,transform .55s ease}
 #loading.done{opacity:0;transform:scale(1.06);pointer-events:none}
@@ -349,7 +350,6 @@ kbd{align-self:start;background:color-mix(in srgb,var(--sc,var(--vio)) 30%,trans
 .lbar{position:relative;width:min(420px,78vw);height:16px;background:rgba(255,255,255,.1);border:3px solid #1a0f33;box-shadow:0 0 0 2px rgba(255,255,255,.15);overflow:hidden}
 .lbar i{position:absolute;inset:0 auto 0 0;width:0;background-color:#ff3d8b;background:repeating-linear-gradient(120deg,rgba(255,255,255,.25) 0 10px,transparent 10px 20px),linear-gradient(90deg,#ffd23f,#ff3d8b,#8b5cff,#22d8e6) #ff3d8b;background-size:40px 100%,100% 100%;background-repeat:repeat,no-repeat;animation:stripes .6s linear infinite;transition:width .25s ease}
 @keyframes stripes{to{background-position:40px 0,0 0}}
-#loadp{position:relative;font:600 15px Barlow,sans-serif;color:#e9e4ff}
 #ltip{position:relative;margin:0;min-height:22px;font:500 15px Barlow,sans-serif;color:var(--yel);text-align:center;max-width:40ch;transition:opacity .3s}
 #wipe{position:fixed;inset:0;z-index:30;pointer-events:none;display:flex;transform:skewX(-14deg) scale(1.3)}
 #wipe i{flex:1;background:var(--c);transform:translateY(-110%)}
@@ -374,12 +374,12 @@ kbd{align-self:start;background:color-mix(in srgb,var(--sc,var(--vio)) 30%,trans
   <img class="clogo" src="logos/meli-melo-logo.png" alt="Méli-Mélo" width="1153" height="304">
   <div class="lmodes" aria-hidden="true"><img src="logos/disguise.webp" alt=""><img src="logos/prop.webp" alt=""><img src="logos/murder.webp" alt=""></div>
   <div class="lbar"><i id="loadbar"></i></div>
-  <div id="loadp">0 Mo</div>
   <p id="ltip"></p>
 </div>
 <div id="wipe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
 
 <section id="title" class="scr" hidden>
+  <div class="blobs" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   <h1><img class="clogo idle" id="tLogo" src="logos/meli-melo-logo.png" alt="Méli-Mélo" width="1153" height="304"></h1>
   <button class="press" id="startB">Appuie sur une touche pour commencer</button>
 </section>
@@ -719,7 +719,7 @@ function parseClips(list){const o={};for(const c of list){
   const clip=new THREE.AnimationClip(c.name,c.dur,tracks);clip.speed=c.speed;o[c.name]=clip}return o}
 async function loadAssets(){
   const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);let got=0;
-  const tick=b=>{got+=b;$('loadp').textContent=`${(got/1e6).toFixed(1)} Mo sur ${TOTAL_MB} Mo`;$('loadbar').style.width=Math.min(100,got/1e6/TOTAL_MB*100)+'%'};
+  const tick=b=>{got+=b;$('loadbar').style.width=Math.min(100,got/1e6/TOTAL_MB*100)+'%'};
   await Promise.all([...[...NPC_MODELS,...HUNTER_MODELS].map(async n=>{const buf=await (window.claude?.use?fetchBuf('/_blob/'+ASSET[n],tick).catch(()=>fetchBuf(`avatars/${n}.glb`,tick)):fetchBuf(`avatars/${n}.glb`,tick));const g=await loader.parseAsync(buf,'');
       g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false}});MODELS[n]=g.scene}),
     ...['m','f'].map(async x=>{CLIPS[x]=parseClips(JSON.parse(new TextDecoder().decode(await fetchBuf(`avatars/anims_${x}.json`,tick))))})]);
