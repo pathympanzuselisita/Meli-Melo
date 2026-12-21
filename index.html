@@ -1807,7 +1807,7 @@ function shoot(h,t,acc){
   tracer(handPos(h),new THREE.Vector3(t.x+(hit?0:rand(-1.4,1.4)),t.y+(hit?1.3:rand(.3,2)),t.z+(hit?0:rand(-1.4,1.4))));
   bangAt(h.x,h.z);panicAt(t.x,t.z,h.x,h.z);
   if(!hit)return;
-  t.hitFrom={x:h.x,z:h.z};if(t.hider)damageHider(t,34,h);else damageNPC(t,34);
+  t.hitFrom={x:h.x,z:h.z};if(t.hider)damageHider(t,30,h);else damageNPC(t,30);
 }
 function damageNPC(t,n){if(!t.alive)return;t.hp-=n;if(!t.bavT||W.time-t.bavT>1.5)W.mistakes++;t.bavT=W.time;
   if(t.hp<=0){t.hp=0;t.alive=false;t.emote=null;t.deadT=0;toast(`Un innocent a été tué · bavure ${W.mistakes}/${W.maxM}`)}
@@ -1827,7 +1827,7 @@ const _ray=new THREE.Raycaster(),_c0=new THREE.Vector2(0,0);
 /* ---------- Armes des chasseurs (Disguise et Prop Hunt) ---------- */
 // dégâts : dis = Disguise, prop = Prop Hunt ; pel = plombs par tir ; spread = dispersion ; auto = tir en continu en maintenant
 const WEAP=[
-  {id:'pistol',name:'Pistolet',cd:{dis:.7,prop:.45},dmg:{dis:50,prop:25},pel:1,spread:0,range:60},
+  {id:'pistol',name:'Pistolet',cd:{dis:.7,prop:.45},dmg:{dis:30,prop:15},pel:1,spread:0,range:60},
   {id:'smg',name:'Mitraillette',cd:{dis:.11,prop:.11},dmg:{dis:15,prop:8},pel:1,spread:.03,range:45,auto:true},
   {id:'shotgun',name:'Fusil à pompe',cd:{dis:1,prop:.95},dmg:{dis:22,prop:11},pel:8,spread:.075,range:22},
   {id:'gl',name:'Lance-grenades',cd:{dis:1.6,prop:1.6},dmg:{dis:100,prop:70},ammo:5,radius:3.6}];
@@ -2151,7 +2151,7 @@ function pickPropInspect(h){const c=[];
   if(!c.length)return null;let s=c.reduce((n,x)=>n+x[1],0)*Math.random();for(const[a,w]of c){s-=w;if(s<=0)return a}return c[0][0]}
 function shootProp(h,t,acc){const hit=Math.random()<acc;
   tracer(handPos(h),new THREE.Vector3(t.x+(hit?0:rand(-1.2,1.2)),(t.y||0)+(hit?.4:rand(.2,1.6)),t.z+(hit?0:rand(-1.2,1.2))));bangAt(h.x,h.z);
-  if(!hit)return;if(t.hider){t.hitFrom={x:h.x,z:h.z};t.hitT=.3;damageHider(t,25,null);if(t.alive){h.state='chase';h.prey=t;h.unseen=0}}else{wobble(t);W.mistakes++;hurtHunter(h,5)}}
+  if(!hit)return;if(t.hider){t.hitFrom={x:h.x,z:h.z};t.hitT=.3;damageHider(t,15,null);if(t.alive){h.state='chase';h.prey=t;h.unseen=0}}else{wobble(t);W.mistakes++;hurtHunter(h,5)}}
 function decideProp(h,t){const pr=t.hider?.3+(W.time-(t.heard||-99)<15?.25:0)+(W.time-(t.movedT||-99)<12?.35:0):.12;if(Math.random()<pr)shootProp(h,t,.95)}
 function updateHunterProp(h,dt){let spd=0;h.aim=false;h.fireCd-=dt;
   if(W.grace>0){h.speed=0;animate(h,dt);updInd(h);return}
