@@ -34,9 +34,37 @@ async function pguVerify(token) {
   return { id: c.sub.slice(0, 64), name: c.name.slice(0, 16), avatar, friends };
 }
 
+// chat vocal de proximité : STUN public + relais TURN Metered (réseaux fermés : 4G, box, école…)
+// Deux façons de le régler sur Render : TURN_USER + TURN_PASS (identifiants fixes de Metered, TURN_URL pour un autre fournisseur),
+// ou METERED_APP (le nom avant .metered.live) + METERED_API_KEY (identifiants demandés à Metered, renouvelés toutes les heures).
+const METERED_URLS = ['stun:stun.relay.metered.ca:80', 'turn:global.relay.metered.ca:80', 'turn:global.relay.metered.ca:80?transport=tcp',
+  'turn:global.relay.metered.ca:443', 'turns:global.relay.metered.ca:443?transport=tcp'];
+const STUN = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }];
+let iceCache = null, iceAt = 0;
+async function iceServers() {
+  const E = process.env;
+  if (E.TURN_USER && E.TURN_PASS) {
+    const urls = E.TURN_URL ? E.TURN_URL.split(',').map(u => u.trim()).filter(Boolean) : METERED_URLS;
+    return [...STUN, { urls, username: E.TURN_USER.trim(), credential: E.TURN_PASS.trim() }];
+  }
+  if (E.METERED_APP && E.METERED_API_KEY) {
+    if (iceCache && Date.now() - iceAt < 3600e3) return iceCache;
+    try {
+      const app = E.METERED_APP.trim().replace(/^https?:\/\//, '').replace(/\.metered\.live.*$/, '');
+      const r = await fetch(`https://${app}.metered.live/api/v1/turn/credentials?apiKey=${encodeURIComponent(E.METERED_API_KEY.trim())}`);
+      const l = await r.json();
+      if (r.ok && Array.isArray(l) && l.length) { iceCache = [...STUN, ...l]; iceAt = Date.now(); return iceCache; }
+      console.warn('Metered : réponse inattendue', r.status);
+    } catch (e) { console.warn('Metered injoignable', e.message); }
+    if (iceCache) return iceCache;
+  }
+  return STUN;
+}
+
 const server = http.createServer((req, res) => {
   let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   if (p === '/healthz') { res.writeHead(200); return res.end('ok'); }
+  if (p === '/ice') { iceServers().then(l => { res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(l)); }); return; }
   if (p === '/pgu' && req.method === 'POST') { // vérification du badge PGU
     let body = '';
     req.on('data', d => { body += d; if (body.length > 10000) req.destroy(); });
