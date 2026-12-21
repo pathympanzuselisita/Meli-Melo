@@ -511,7 +511,7 @@ kbd{align-self:start;background:color-mix(in srgb,var(--sc,var(--vio)) 30%,trans
       <label class="row">Sensibilité de la manette<input type="range" id="sPsens" min="0.3" max="2.5" step="0.1"><output id="oPsens"></output></label>
       <label class="row">Aide à la visée (Prop Hunt)<input type="checkbox" id="sAim"></label>
       <button class="btn ghost" id="padReset" type="button">Boutons par défaut</button></section>
-    <section><h3>À propos</h3><p class="about">Personnages et animations : Microsoft Rocketbox, licence MIT.</p></section>
+    <section><h3>À propos</h3><p class="about">Personnages et animations : Microsoft Rocketbox, licence MIT. Armes : Quaternius, Toon Shooter Game Kit (CC0).</p></section>
   </div>
 </div>
 
@@ -1495,7 +1495,7 @@ function parseClips(list){const o={};for(const c of list){
     return new(q?THREE.QuaternionKeyframeTrack:THREE.VectorKeyframeTrack)(name,t,v)});
   const clip=new THREE.AnimationClip(c.name,c.dur,tracks);clip.speed=c.speed;o[c.name]=clip}return o}
 async function loadAssets(){
-  const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);let got=0;
+  weapLoad();const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);let got=0;
   const tick=b=>{got+=b;$('loadbar').style.width=Math.min(100,got/1e6/TOTAL_MB*100)+'%'};
   await Promise.all([...[...NPC_MODELS,...HUNTER_MODELS].map(async n=>{const buf=await (window.claude?.use?fetchBuf('/_blob/'+ASSET[n],tick).catch(()=>fetchBuf(`avatars/${n}.glb`,tick)):fetchBuf(`avatars/${n}.glb`,tick));const g=await loader.parseAsync(buf,'');
       g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false}});MODELS[n]=g.scene}),
@@ -1507,8 +1507,8 @@ function buildReal(name,hunter){
   const root=new THREE.Group();root.rotation.order='YXZ';root.add(model);scene.add(root);
   const sex=/Female/.test(name)?'f':'m',mixer=new THREE.AnimationMixer(model),acts={};
   for(const[k,c]of Object.entries(CLIPS[sex]))acts[k]=mixer.clipAction(c);
-  let hand=null;const b={};model.traverse(o=>{if(o.name==='Bip01_R_Hand')hand=o;if(/^Bip01_[LR]_(UpperArm|Forearm|Hand)$/.test(o.name))b[o.name.slice(6)]=o});
-  let gun=null;if(hunter&&hand){gun=new THREE.Group();const m=mat('#1b1d21');for(const[w,h,d,y,z]of[[.034,.042,.2,0,0],[.03,.11,.045,-.065,-.055]]){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(0,y,z);o.castShadow=true;gun.add(o)}gun.scale.setScalar(100);gun.visible=false;hand.add(gun)}
+  let hand=null;const b={};model.traverse(o=>{if(o.name==='Bip01_R_Hand')hand=o;if(/^Bip01_[LR]_(UpperArm|Forearm|Hand|Finger\d+)$/.test(o.name)){b[o.name.slice(6)]=o;o.userData.q0=o.quaternion.clone()}});
+  let gun=null;if(hunter&&hand){gun=new THREE.Group();gun.add(weapParts(0));gun.wi=0;gun.scale.setScalar(100);gun.visible=false;hand.add(gun)}
   acts.idle.play();acts.idle.time=rand(0,acts.idle.getClip().duration);
   return{root,model,mixer,acts,hand,b,hunter,gun,cur:'idle',name,aimW:0,fn:(Math.random()*4)|0}}
 function animateReal(a,dt){
@@ -1530,17 +1530,43 @@ function pointBone(bone,child,dir,w){
   _qc.setFromUnitVectors(_vd,dir);_qa.slerpQuaternions(_qI,_qc,w);
   bone.getWorldQuaternion(_qb);_qb.premultiply(_qa);bone.parent.getWorldQuaternion(_qc);
   bone.quaternion.copy(_qc.invert().multiply(_qb));bone.updateMatrixWorld(true)}
+const _ve=new THREE.Vector3(),_vf=new THREE.Vector3(),_vg=new THREE.Vector3(),_m5=new THREE.Matrix4();
+// IK à deux os : épaule -> coude -> poignet sur la cible T, coude tiré vers « pole »
+function ik2(A,B,C,T,pole,w){A.getWorldPosition(_ve);B.getWorldPosition(_vf);C.getWorldPosition(_vg);const l1=_ve.distanceTo(_vf),l2=_vf.distanceTo(_vg);
+  const u=T.clone().sub(_ve),d=clamp(u.length(),.05,(l1+l2)*.999);u.normalize();const n=pole.clone().addScaledVector(u,-pole.dot(u)).normalize();
+  const ca=clamp((l1*l1+d*d-l2*l2)/(2*l1*d),-1,1),E=_ve.clone().addScaledVector(u,l1*ca).addScaledVector(n,l1*Math.sqrt(1-ca*ca));
+  pointBone(A,B,E.clone().sub(_ve).normalize(),w);B.getWorldPosition(_vf);pointBone(B,C,T.clone().sub(_vf).normalize(),w)}
+// oriente la main : x = le long des doigts, y = côté paume
+function orientHand(H,x,y,w){const z=new THREE.Vector3().crossVectors(x,y).normalize(),yy=new THREE.Vector3().crossVectors(z,x).normalize();
+  _m5.makeBasis(x,yy,z);_qb.setFromRotationMatrix(_m5);H.parent.getWorldQuaternion(_qc);_qb.premultiply(_qc.invert());H.quaternion.slerp(_qb,w);H.updateMatrixWorld(true)}
+// referme les doigts autour de la poignée (pouce un peu moins)
+function curlFingers(R,side,amt,w){for(let f=0;f<5;f++)for(const sfx of['','1','2']){const o=R.b[side+'_Finger'+f+sfx];if(!o||!o.userData.q0)continue;
+  const a=f===0?(sfx===''?.15:.35):(sfx===''?amt:amt*1.15);_qa.setFromAxisAngle(_vZ,a);_qb.copy(o.userData.q0).multiply(_qa);o.quaternion.slerp(_qb,w)}}
+const _vZ=new THREE.Vector3(0,0,1);
 function aimPose(a,R){
   const h=a.heading,fx=Math.sin(h),fz=Math.cos(h),rx=-Math.cos(h),rz=Math.sin(h),w=R.aimW*R.aimW*(3-2*R.aimW);
   let py=-.12;if(a===W.player)py=-Math.sin(clamp(cam.pitch-.2,-.7,.7))*.9;
   R.model.updateMatrixWorld(true);const B=R.b,v=(x,y,z)=>new THREE.Vector3(x,y,z).normalize();
-  pointBone(B.R_UpperArm,B.R_Forearm,v(fx-rx*.12,py-.08,fz-rz*.12),w);
-  pointBone(B.R_Forearm,B.R_Hand,v(fx-rx*.05,py,fz-rz*.05),w);
-  if(R.gun){const d=v(fx,py,fz);B.R_Hand.updateMatrixWorld(true);B.R_Hand.getWorldPosition(_va);_va.addScaledVector(d,.09).y+=.035;
-    _m4.lookAt(d,_v0,_vUp);_qb.setFromRotationMatrix(_m4);B.R_Hand.getWorldQuaternion(_qc);R.gun.quaternion.copy(_qc.invert().multiply(_qb));
-    R.gun.position.copy(B.R_Hand.worldToLocal(_va))}
-  pointBone(B.L_UpperArm,B.L_Forearm,v(fx*.95+rx*.42,py-.2,fz*.95+rz*.42),w);
-  pointBone(B.L_Forearm,B.L_Hand,v(fx*.75+rx*.7,py+.04,fz*.75+rz*.7),w)}
+  const d=v(fx,py,fz),r=v(rx,0,rz),up=new THREE.Vector3().crossVectors(r,d).normalize(),down=up.clone().negate();
+  const wi=R.gun?Math.max(0,R.gun.wi|0):0,long=wi>0,Hd=WEAP_HOLD[wi];
+  if(!B.R_UpperArm||!B.L_UpperArm||!R.gun){pointBone(B.R_UpperArm,B.R_Forearm,v(fx-rx*.12,py-.08,fz-rz*.12),w);pointBone(B.R_Forearm,B.R_Hand,v(fx-rx*.05,py,fz-rz*.05),w);return}
+  // point de prise (centre de la paume droite = poignée de l'arme)
+  const sR=new THREE.Vector3(),sL=new THREE.Vector3();B.R_UpperArm.getWorldPosition(sR);B.L_UpperArm.getWorldPosition(sL);const mid=sR.clone().add(sL).multiplyScalar(.5);
+  const G=long?sR.clone().addScaledVector(r,-.08).addScaledVector(d,.17).addScaledVector(up,-.12)
+              :mid.clone().addScaledVector(r,.05).addScaledVector(d,.48).addScaledVector(up,-.12);
+  const palmR=r.clone().negate();   // la paume droite regarde vers la gauche
+  const wristR=G.clone().addScaledVector(d,-.075).addScaledVector(palmR,-.02).addScaledVector(up,.01);
+  ik2(B.R_UpperArm,B.R_Forearm,B.R_Hand,wristR,down.clone().addScaledVector(r,.6),w);
+  orientHand(B.R_Hand,d.clone().addScaledVector(up,-.35).normalize(),palmR,w);curlFingers(R,'R',.95,w);
+  // l'arme : poignée dans la paume, canon dans l'axe de visée
+  _m4.lookAt(d,_v0,up);_qb.setFromRotationMatrix(_m4);B.R_Hand.getWorldQuaternion(_qc);R.gun.quaternion.copy(_qc.invert().multiply(_qb));
+  R.gun.position.copy(B.R_Hand.worldToLocal(G.clone()));
+  // main gauche : sous le garde-main pour les armes longues, contre la main droite pour le pistolet
+  let L,lx,ly;if(long){L=G.clone().addScaledVector(d,Hd.f).addScaledVector(up,Hd.dy);lx=d.clone().addScaledVector(r,.55).normalize();ly=up.clone().addScaledVector(r,.4).normalize()}
+  else{L=G.clone().addScaledVector(r,-.045).addScaledVector(up,-.015).addScaledVector(d,.01);lx=d.clone().addScaledVector(up,-.45).normalize();ly=r.clone()}
+  const wristL=L.clone().addScaledVector(lx,-.075).addScaledVector(ly,-.02);
+  ik2(B.L_UpperArm,B.L_Forearm,B.L_Hand,wristL,down.clone().addScaledVector(r,-.7),w);
+  orientHand(B.L_Hand,lx,ly,w);curlFingers(R,'L',long?.85:.9,w)}
 
 /* ---------- Agents ---------- */
 const W={selMap:'',map:'city',agents:[],npcs:[],hunters:[],player:null,time:0,state:'loading',mistakes:0,maxM:8,duration:180,elapsed:0,grace:0,panics:[],tracers:[],locked:false,endT:0,hiders:[],remotes:new Map(),role:'h',fire:0,net:null,game:null,fx:[],pings:[],noiseN:3,noiseCd:0,copyCd:0,noiseK:0,myNoise:null,gvK:0,mode:'disguise',selMode:'disguise',bots:[],ev:[],evK:0,tauntK:0,tauntCd:0,autoT:40,myTaunt:null,propCd:0,rotLock:false,mrec:{},mev:[],mevK:0,kf:false,knK:0,ckK:0,gpK:0,myKn:null,myCk:null,myGv:null,myGp:null,roleT:0,stabCd:0};
@@ -1901,7 +1927,16 @@ function explode(n){const WP=WEAP[3],R=WP.radius,{x,y,z}=n;
     if(a.kind==='npc')damageNPC(a,dmg);else{a.hitT=.3;damageHider(a,dmg,null);hitHider=true}}
   if(W.mode==='prop'&&!hitHider){W.mistakes++;hurtHunter(sh,5)}}
 // modèles des armes (en mètres, dans la main ; l'axe z pointe vers l'avant)
-function weapParts(wi){const g=new THREE.Group(),B=(w,h,d,c,x,y,z,r=.008)=>{const o=new THREE.Mesh(rbox(w,h,d,r),mat(c));o.position.set(x,y,z);o.castShadow=true;g.add(o);return o},
+// modèles 3D Quaternius (Toon Shooter Game Kit, CC0) : chargés en arrière-plan, sinon formes simples
+const WEAP_GLTF=[['Pistol',.22,.02,0],['SMG',.5,.03,0],['Shotgun',.85,-.02,-.02],['GrenadeLauncher',.62,.33,-.12],['Knife',.3]],WEAP_HOLD=[null,{f:.27,dy:.05},{f:.39,dy:-.035},{f:.22,dy:-.06}],WEAP_T=[];
+function weapPrep(o,len,ax,ay,zo=0){o.traverse(m=>{if(m.isMesh){m.castShadow=true;if(m.material)m.material.side=THREE.FrontSide}});const bb=new THREE.Box3().setFromObject(o),sz=bb.getSize(new THREE.Vector3());
+  const inner=new THREE.Group(),pv=new THREE.Group(),out=new THREE.Group();inner.add(o);pv.add(inner);out.add(pv);
+  if(ax==null){/* couteau : lame sur +y -> +z, prise sur le manche */inner.position.set(-(bb.min.x+bb.max.x)/2,-(bb.min.y+sz.y*.1),-(bb.min.z+bb.max.z)/2);pv.rotation.x=Math.PI/2;pv.scale.setScalar(len/sz.y)}
+  else{/* canon vers -x -> +z, main sur la poignée */inner.position.set(-ax,-ay,-(bb.min.z+bb.max.z)/2);pv.rotation.y=Math.PI/2;pv.scale.setScalar(len/sz.x);pv.position.z=zo}
+  return out}
+function weapLoad(){const L=new GLTFLoader();WEAP_GLTF.forEach(([n,len,ax,ay,zo],i)=>L.loadAsync('models/weapons/'+n+'.gltf').then(g=>{WEAP_T[i]=weapPrep(g.scene,len,ax,ay,zo);
+  for(const a of W.agents||[]){const G=a.real?.gun;if(G&&G.wi===i){G.wi=-1;setWeapModel(a,i)}if(i===4&&a.real?.knife){const K=a.real.knife,v=K.visible;K.clear();K.add(knifeParts());K.visible=v}}}).catch(e=>console.warn('arme',n,e)))}
+function weapParts(wi){if(WEAP_T[wi])return WEAP_T[wi].clone(true);const g=new THREE.Group(),B=(w,h,d,c,x,y,z,r=.008)=>{const o=new THREE.Mesh(rbox(w,h,d,r),mat(c));o.position.set(x,y,z);o.castShadow=true;g.add(o);return o},
   C=(r,l,c,x,y,z,n=12)=>{const o=new THREE.Mesh(cyl(r,r,l,n),mat(c));o.rotation.x=Math.PI/2;o.position.set(x,y,z);o.castShadow=true;g.add(o);return o};
   if(wi===1){B(.05,.07,.3,'#2b2f36',0,0,.04);C(.014,.12,'#15171a',0,.012,.25);B(.032,.16,.045,'#ff7a1a',0,-.1,.08);B(.034,.11,.045,'#2b2f36',0,-.07,-.06);B(.03,.03,.16,'#15171a',0,.03,-.17);B(.012,.018,.06,'#ff7a1a',0,.045,.05)}
   else if(wi===2){C(.018,.62,'#1d1f23',0,.02,.26);C(.016,.5,'#2a2d33',0,-.02,.22);B(.05,.05,.17,'#8a5a32',0,-.025,.2,.02);B(.05,.07,.2,'#2b2f36',0,0,-.04);B(.045,.08,.24,'#8a5a32',0,-.04,-.24,.02);B(.034,.1,.045,'#8a5a32',0,-.07,-.1)}
@@ -2239,12 +2274,13 @@ const CLUE_N=5; // 5 indices sur la carte, pas un de plus : il faut tous les ré
 function spawnClues(seed){for(const c of MU.clues)scene.remove(c.m);MU.clues=[];const R=srand(seed+7),LV=MAP.levels||[0];
   for(let k=0;MU.clues.length<CLUE_N&&k<4000;k++){const B=BOUND-3,x=-B+R()*2*B,z=-B+R()*2*B,y=LV[R()*LV.length|0];if(blockedAt(x,z,.7,y)||Math.abs(groundAt(x,z,y+.1)-y)>.05||MU.clues.some(c=>Math.hypot(c.x-x,c.z-z)<(k<2500?18:6)&&Math.abs(c.y-y)<1))continue;
     const m=new THREE.Group(),p=new THREE.Mesh(CLUE_G.p,CLUE_M.p),h=new THREE.Mesh(CLUE_G.h,CLUE_M.h);p.position.y=.4;p.rotation.x=.4;h.position.y=.4;m.add(p,h);m.position.set(x,y,z);scene.add(m);MU.clues.push({x,y,z,m,on:true})}}
-function gunMesh(){const g=new THREE.Group(),m=mat('#1b1d21');for(const[w,h,d,y,z]of[[.034,.042,.2,0,0],[.03,.11,.045,-.065,-.055]]){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(0,y,z);o.castShadow=true;g.add(o)}return g}
+function gunMesh(){return weapParts(0)}
 function groundGun(){const g=new THREE.Group(),p=gunMesh();p.scale.setScalar(2.2);p.position.y=.3;p.rotation.x=Math.PI/2;g.add(p);
   const r=new THREE.Mesh(new THREE.RingGeometry(.45,.55,28),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.5,side:THREE.DoubleSide}));r.rotation.x=-Math.PI/2;r.position.y=.03;g.add(r);return g}
-function knifeMesh(){const g=new THREE.Group(),b=new THREE.Mesh(new THREE.BoxGeometry(.01,.036,.25),new THREE.MeshStandardMaterial({color:'#e4e8ec',metalness:.6,roughness:.2,emissive:'#8a95a3',emissiveIntensity:.5}));b.position.z=.14;
-  const h=new THREE.Mesh(new THREE.BoxGeometry(.02,.03,.1),mat('#2a1d14'));h.position.z=-.04;g.add(b,h);g.traverse(o=>o.castShadow=true);g.scale.setScalar(100);return g}
-function ensureGun(a){const R=a.real;if(!R||!R.hand||R.gun)return;R.gun=gunMesh();R.gun.scale.setScalar(100);R.gun.visible=false;R.hand.add(R.gun)}
+function knifeMesh(){const g=new THREE.Group();g.add(knifeParts());g.scale.setScalar(100);return g}
+function knifeParts(){if(WEAP_T[4])return WEAP_T[4].clone(true);const g=new THREE.Group(),b=new THREE.Mesh(new THREE.BoxGeometry(.01,.036,.25),new THREE.MeshStandardMaterial({color:'#e4e8ec',metalness:.6,roughness:.2,emissive:'#8a95a3',emissiveIntensity:.5}));b.position.z=.14;
+  const h=new THREE.Mesh(new THREE.BoxGeometry(.02,.03,.1),mat('#2a1d14'));h.position.z=-.04;g.add(b,h);g.traverse(o=>o.castShadow=true);return g}
+function ensureGun(a){const R=a.real;if(!R||!R.hand||R.gun)return;R.gun=new THREE.Group();R.gun.add(gunMesh());R.gun.wi=0;R.gun.scale.setScalar(100);R.gun.visible=false;R.hand.add(R.gun)}
 function ensureKnife(a){const R=a.real;if(!R||!R.hand)return null;if(!R.knife){R.knife=knifeMesh();R.knife.visible=false;R.hand.add(R.knife)}return R.knife}
 function orientInHand(R,obj,d,off){const H=R.hand;H.updateMatrixWorld(true);H.getWorldPosition(_va);_va.addScaledVector(d,off);_m4.lookAt(d,_v0,_vUp);_qb.setFromRotationMatrix(_m4);
   H.getWorldQuaternion(_qc);obj.quaternion.copy(_qc.invert().multiply(_qb));obj.position.copy(H.worldToLocal(_va))}
@@ -3168,7 +3204,7 @@ function frame(now){requestAnimationFrame(frame);try{padTick(Math.min(.05,(now-l
 const TIPS=[`Astuce : en Disguise, copie l'apparence d'un passant avec ${K('copy')}`,`Astuce : en Prop Hunt, ${K('freeze')} fige ton objet sur place`,'Astuce : en Murder, ramasse 5 indices pour obtenir un pistolet','Astuce : en Prop Hunt, tirer sur un faux objet coûte de la vie au chasseur','Astuce : règle la qualité graphique dans les paramètres','Astuce : change tes touches dans les paramètres'];
 let tipI=Math.random()*TIPS.length|0;const tipT=setInterval(()=>{const t=$('ltip');if(!t)return clearInterval(tipT);t.style.opacity=0;setTimeout(()=>{t.textContent=TIPS[tipI++%TIPS.length];t.style.opacity=1},300)},2600);$('ltip').textContent=TIPS[tipI++%TIPS.length];
 loadAssets().catch(e=>{console.warn('Personnages 3D indisponibles, retour aux formes simples',e);REAL=false}).finally(()=>{toMenu();show('title');const L=$('loading');L.classList.add('done');setTimeout(()=>L.remove(),600);clearInterval(tipT);const tl=$('tLogo');tl.classList.replace('idle','intro');setTimeout(()=>tl.classList.replace('intro','idle'),1300);$('startB').focus();requestAnimationFrame(frame)});
-window.__W=W;W.THREE=THREE;W.obbPush=obbPush;W.footOf=footOf;W.spawn=s=>{W.mode=W.mode||"prop";spawnWorldProps(s)};W.makeProp=makePropMesh;W.WEAP=WEAP;W.selectWeapon=selectWeapon;W.weapParts=weapParts;W.sndCalc=sndCalc;W.voiceVol=voiceVol;W.PT_BASE=PT_BASE;W.GP=GP;W.PAD=PAD;W.aimTarget=aimTarget;W.hpMax=hpMax;W.becomeProp=becomeProp;W.SRCS=SRCS;W.PT=PT;W.setProp=setProp;W.propLook=propLook;W.PROPS=PROPS;W.finish=finish;W.busyShow=busyShow;W.busyHide=busyHide;W.WH=WH;W.openWheel=openWheel;W.whSel=whSel;W.whGo=whGo;W.SFXB=SFXB;W.mus=()=>MUS;W.hearAt=hearAt;W.SET=SET;W.keys=keys;W.pathTo=pathTo;W.legPath=legPath;W.colliders=colliders;W.POIS=POIS;W.groundAt=groundAt;W.setMap=setMap;W.MAPS=MAPS;W.vc=VC;W.MU=MU;W.cam=cam;W.canSee=canSee;W.sim=n=>{for(let i=0;i<n;i++){W.time+=.05;W.npcs.forEach(a=>updateNPC(a,.05));physics()}};window.__start=start;W.humanShoot=humanShoot;W.camera=camera;W.aimPose=aimPose;W.animate=animate;W.hostState=hostState;W.setLook=setLook;W.lookTarget=lookTarget;W.copyLook=copyLook;W.throwNoise=throwNoise;W.SET=SET;W.PROPS=PROPS;W.PT=PT;W.becomeProp=becomeProp;W.propLook=propLook;W.doTaunt=doTaunt;W.setProp=setProp;W.MU=MU;W.myRec=myRec;W.byPid=byPid;W.pidOf=pidOf;W.participants=participants;W.murderPick=murderPick;W.stabTarget=stabTarget;
+window.__W=W;W.THREE=THREE;W.WT=WEAP_T;W.knifeMesh=knifeMesh;W.obbPush=obbPush;W.footOf=footOf;W.spawn=s=>{W.mode=W.mode||"prop";spawnWorldProps(s)};W.makeProp=makePropMesh;W.WEAP=WEAP;W.selectWeapon=selectWeapon;W.weapParts=weapParts;W.sndCalc=sndCalc;W.voiceVol=voiceVol;W.PT_BASE=PT_BASE;W.GP=GP;W.PAD=PAD;W.aimTarget=aimTarget;W.hpMax=hpMax;W.becomeProp=becomeProp;W.SRCS=SRCS;W.PT=PT;W.setProp=setProp;W.propLook=propLook;W.PROPS=PROPS;W.finish=finish;W.busyShow=busyShow;W.busyHide=busyHide;W.WH=WH;W.openWheel=openWheel;W.whSel=whSel;W.whGo=whGo;W.SFXB=SFXB;W.mus=()=>MUS;W.hearAt=hearAt;W.SET=SET;W.keys=keys;W.pathTo=pathTo;W.legPath=legPath;W.colliders=colliders;W.POIS=POIS;W.groundAt=groundAt;W.setMap=setMap;W.MAPS=MAPS;W.vc=VC;W.MU=MU;W.cam=cam;W.canSee=canSee;W.sim=n=>{for(let i=0;i<n;i++){W.time+=.05;W.npcs.forEach(a=>updateNPC(a,.05));physics()}};window.__start=start;W.humanShoot=humanShoot;W.camera=camera;W.aimPose=aimPose;W.animate=animate;W.hostState=hostState;W.setLook=setLook;W.lookTarget=lookTarget;W.copyLook=copyLook;W.throwNoise=throwNoise;W.SET=SET;W.PROPS=PROPS;W.PT=PT;W.becomeProp=becomeProp;W.propLook=propLook;W.doTaunt=doTaunt;W.setProp=setProp;W.MU=MU;W.myRec=myRec;W.byPid=byPid;W.pidOf=pidOf;W.participants=participants;W.murderPick=murderPick;W.stabTarget=stabTarget;
 }
 </script>
 </body>
