@@ -2289,7 +2289,10 @@ function murderPose(a,R,dt){if(a.gun)ensureGun(a);
   const show=!!(a.kf&&a.alive),K=show?ensureKnife(a):R.knife;if(!K)return;K.visible=show;if(!show)return;
   const fx=Math.sin(a.heading),fz=Math.cos(a.heading);let w=0;if(a.stabT>0){a.stabT-=dt;w=Math.sin(clamp(1-a.stabT/.35,0,1)*Math.PI)}
   if(w>0&&R.b.R_UpperArm){R.model.updateMatrixWorld(true);pointBone(R.b.R_UpperArm,R.b.R_Forearm,new THREE.Vector3(fx,-.15,fz).normalize(),w);pointBone(R.b.R_Forearm,R.b.R_Hand,new THREE.Vector3(fx,-.05,fz).normalize(),w)}
-  orientInHand(R,K,new THREE.Vector3(fx*(.35+w*.65),-(1-w)*.85+.05,fz*(.35+w*.65)).normalize(),.03)}
+  // manche dans la paume (x = doigts, y = paume), doigts refermés dessus
+  const H=R.hand,d=new THREE.Vector3(fx*(.35+w*.65),-(1-w)*.85+.05,fz*(.35+w*.65)).normalize();H.updateMatrixWorld(true);H.getWorldQuaternion(_qc);
+  H.getWorldPosition(_va);_va.add(_vb.set(.08,.025,0).applyQuaternion(_qc));_m4.lookAt(d,_v0,_vUp);_qb.setFromRotationMatrix(_m4);
+  K.quaternion.copy(_qc.clone().invert().multiply(_qb));K.position.copy(H.worldToLocal(_va.clone()));if(R.b.R_Finger1)curlFingers(R,'R',1,1)}
 function label2(txt){const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');g.font='600 30px Barlow, sans-serif';g.textAlign='center';g.textBaseline='middle';
   g.fillStyle='rgba(10,14,20,.62)';const w=Math.min(250,g.measureText(txt).width+26);g.fillRect(128-w/2,10,w,44);g.fillStyle='#f3f5f7';g.fillText(txt,128,33);
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,fog:true}));s.scale.set(1.2,.3,1);scene.add(s);return s}
