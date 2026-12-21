@@ -1673,7 +1673,19 @@ function animate(a,dt){
   a.mesh.position.set(a.x,a.y,a.z);a.mesh.rotation.y=a.heading;
 }
 
-function collide(a){let hit=false;const r=a.r;
+// emprise réelle d'un type d'objet (demi-largeur hx, demi-profondeur hz, sans rotation), mesurée sur son modèle
+const FP=[];const _fb=new THREE.Box3();
+function footOf(ti){let f=FP[ti];if(f)return f;const o=makePropMesh(ti);o.rotation.set(0,0,0);o.position.set(0,0,0);o.updateMatrixWorld(true);_fb.setFromObject(o);
+  f=FP[ti]={hx:Math.max(.08,Math.max(_fb.max.x,-_fb.min.x)-.02),hz:Math.max(.08,Math.max(_fb.max.z,-_fb.min.z)-.02)};return f}
+// rectangle orienté (centre x,z ; demi-côtés hx,hz ; rotation ry) contre une boîte du décor : renvoie la poussée pour en sortir, ou null
+function obbPush(x,z,hx,hz,ry,c){const ux=Math.cos(ry),uz=-Math.sin(ry),vx=Math.sin(ry),vz=Math.cos(ry),bx=(c.x0+c.x1)/2,bz=(c.z0+c.z1)/2,ex=(c.x1-c.x0)/2,ez=(c.z1-c.z0)/2,dx=bx-x,dz=bz-z;
+  let best=1e9,nx=0,nz=0;for(const[ax,az]of[[1,0],[0,1],[ux,uz],[vx,vz]]){const rA=hx*Math.abs(ux*ax+uz*az)+hz*Math.abs(vx*ax+vz*az),rB=ex*Math.abs(ax)+ez*Math.abs(az),d=dx*ax+dz*az,o=rA+rB-Math.abs(d);
+    if(o<=0)return null;if(o<best){best=o;const sg=d>0?-1:1;nx=ax*sg;nz=az*sg}}return{x:nx*best,z:nz*best}}
+function collideObb(a,f){let hit=false;for(let it=0;it<3;it++){let any=false;
+  for(const c of colliders){if(a.y>=c.h-.05||(c.y0!==undefined&&a.y+Math.min(1.7,PT[a.prop].h)<c.y0))continue;const p=obbPush(a.x,a.z,f.hx,f.hz,a.heading,c);if(p){a.x+=p.x;a.z+=p.z;any=hit=true}}
+  if(!any)break}const B=BOUND-.3;a.x=clamp(a.x,-B,B);a.z=clamp(a.z,-B,B);return hit}
+function collide(a){if(a.prop!=null&&PT[a.prop]){const f=footOf(a.prop);if(Math.max(f.hx,f.hz)>a.r+.05)return collideObb(a,f)}
+  let hit=false;const r=a.r;
   for(const c of colliders){if(a.y>=c.h-.05||(c.y0!==undefined&&a.y+1.7<c.y0))continue;const cx=clamp(a.x,c.x0,c.x1),cz=clamp(a.z,c.z0,c.z1),dx=a.x-cx,dz=a.z-cz,d2=dx*dx+dz*dz;
     if(d2<r*r){hit=true;if(d2>1e-8){const d=Math.sqrt(d2),f=(r-d)/d;a.x+=dx*f;a.z+=dz*f}
       else{const l=a.x-c.x0,rr=c.x1-a.x,t=a.z-c.z0,b=c.z1-a.z,m=Math.min(l,rr,t,b);if(m===l)a.x=c.x0-r;else if(m===rr)a.x=c.x1+r;else if(m===t)a.z=c.z0-r;else a.z=c.z1+r}}}
@@ -2062,8 +2074,9 @@ function spawnWorldProps(seed){clearWorldProps();furnReg();MAP._nav=null;const R
     // les objets vont souvent par deux ou trois du même type
     const ti=n&&R()<.4?PROPS.objs[PROPS.objs.length-1].ti:pickT(),T=PT[ti];
     if(n&&R()<.4){const q=PROPS.objs[PROPS.objs.length-1],ang=R()*6.283,d=q.r+T.r+rr(.12,.5);x=q.x+Math.sin(ang)*d;z=q.z+Math.cos(ang)*d;y=q.y}
-    if(blockedAt(x,z,T.r+.12,y)||Math.abs(groundAt(x,z,y+.1)-y)>.05)continue;
-    const o=makePropMesh(ti),ry=R()*6.283;o.position.set(x,y,z);o.rotation.y=ry;scene.add(o);
+    const ry0=R()*6.283;
+    if(blockedAt(x,z,T.r+.12,y)||(()=>{const f=footOf(ti);for(const c of colliders){if(c.h<y+.15||(c.y0!==undefined&&c.y0>y+1))continue;if(obbPush(x,z,f.hx+.03,f.hz+.03,ry0,c))return true}return false})()||Math.abs(groundAt(x,z,y+.1)-y)>.05)continue;
+    const o=makePropMesh(ti),ry=ry0;o.position.set(x,y,z);o.rotation.y=ry;scene.add(o);
     const q={ti,x,y,z,r:T.r,o,wob:0,ry,ox:x,oz:z,ci:-1};o.userData.ref=q;PROPS.objs.push(q);if(T.sz!=='s'){addCollider(x,z,T.r*1.5,T.r*1.5,y+T.h);q.ci=colliders.length-1;colliders[q.ci].y0=y}n++}}  // on enjambe les petits objets
 // vie selon la taille de l'objet : petit 60, moyen 100, grand 150 (la part de vie restante est conservée en changeant d'objet)
 const HPS={s:60,m:100,l:150},hpMax=a=>a.prop!=null&&PT[a.prop]?HPS[PT[a.prop].sz]||100:100;
@@ -2073,8 +2086,8 @@ function propAnim(a,dt){a.mesh.position.set(a.x,a.y,a.z);const k=a.hitT>0?Math.s
 function wobble(q){if(q)q.wob=.4}
 // les chasseurs (et tous les joueurs en Murder) poussent les objets du décor : l'objet glisse un peu (1 m au plus de sa place), vacille,
 // et s'arrête contre les murs et les meubles ; chacun calcule la même chose à partir des positions partagées
-function propFree(q,x,z){const r=q.r*.75;for(let i=0;i<colliders.length;i++){if(i===q.ci)continue;const c=colliders[i];if(c.h<q.y+.15||(c.y0!==undefined&&c.y0>q.y+1))continue;
-  const dx=x-clamp(x,c.x0,c.x1),dz=z-clamp(z,c.z0,c.z1);if(dx*dx+dz*dz<r*r)return false}return Math.abs(x)<BOUND-1&&Math.abs(z)<BOUND-1}
+function propFree(q,x,z,ry=q.o.rotation.y){const f=footOf(q.ti);for(let i=0;i<colliders.length;i++){if(i===q.ci)continue;const c=colliders[i];if(c.h<q.y+.15||(c.y0!==undefined&&c.y0>q.y+1))continue;
+  if(i>=PROPS.base&&PROPS.base>=0&&PT[q.ti].sz==='s')continue;if(obbPush(x,z,f.hx*.92,f.hz*.92,ry,c))return false}return Math.abs(x)<BOUND-1&&Math.abs(z)<BOUND-1}
 // petits objets : glissent facilement et loin ; moyens : un peu ; grands : à peine, lentement
 const PUSH={s:{v:.2,f:1,max:2.2},m:{v:.09,f:.6,max:1},l:{v:.025,f:.25,max:.3}};
 function pushProps(dt){if(!PROPS.objs.length||W.state!=='play')return;const P=[];
@@ -2083,7 +2096,7 @@ function pushProps(dt){if(!PROPS.objs.length||W.state!=='play')return;const P=[]
   if(!auth)for(const q of PROPS.objs)if(q.net){const[x,z,ry]=q.net,mx=(x-q.x)*Math.min(1,dt*8),mz=(z-q.z)*Math.min(1,dt*8);if(Math.abs(mx)+Math.abs(mz)>1e-4){q.x+=mx;q.z+=mz;q.o.position.x=q.x;q.o.position.z=q.z;q.o.rotation.y+=(ry-q.o.rotation.y)*Math.min(1,dt*8);if(q.ci>=0){const c=colliders[q.ci];c.x0+=mx;c.x1+=mx;c.z0+=mz;c.z1+=mz}}}
   for(const a of P)for(const q of PROPS.objs){if(Math.abs((a.y||0)-q.y)>1)continue;const dx=q.x-a.x,dz=q.z-a.z,d=Math.hypot(dx,dz),R=q.r+.32;if(d>=R||d<1e-3)continue;
     const S=PUSH[PT[q.ti].sz]||PUSH.m,k=Math.min(S.v,(R-d)*S.f),nx=q.x+dx/d*k,nz=q.z+dz/d*k;if(Math.hypot(nx-q.ox,nz-q.oz)>S.max||!propFree(q,nx,nz)){if(q.wob<=0)q.wob=.25;continue}
-    const mx=nx-q.x,mz=nz-q.z;q.x=nx;q.z=nz;q.o.position.x=nx;q.o.position.z=nz;q.o.rotation.y+=(dx*mz-dz*mx)*(PT[q.ti].sz==='l'?.15:.8);if(q.wob<=.1)q.wob=.25;
+    const mx=nx-q.x,mz=nz-q.z,nr=q.o.rotation.y+(dx*mz-dz*mx)*(PT[q.ti].sz==='l'?.15:.8);q.x=nx;q.z=nz;q.o.position.x=nx;q.o.position.z=nz;if(propFree(q,nx,nz,nr))q.o.rotation.y=nr;if(q.wob<=.1)q.wob=.25;
     if(q.ci>=0){const c=colliders[q.ci];c.x0+=mx;c.x1+=mx;c.z0+=mz;c.z1+=mz}}}
 function refOf(o){while(o&&!o.userData?.ref)o=o.parent;return o?o.userData.ref:null}
 function propPlayer(p,dt){
@@ -3155,7 +3168,7 @@ function frame(now){requestAnimationFrame(frame);try{padTick(Math.min(.05,(now-l
 const TIPS=[`Astuce : en Disguise, copie l'apparence d'un passant avec ${K('copy')}`,`Astuce : en Prop Hunt, ${K('freeze')} fige ton objet sur place`,'Astuce : en Murder, ramasse 5 indices pour obtenir un pistolet','Astuce : en Prop Hunt, tirer sur un faux objet coûte de la vie au chasseur','Astuce : règle la qualité graphique dans les paramètres','Astuce : change tes touches dans les paramètres'];
 let tipI=Math.random()*TIPS.length|0;const tipT=setInterval(()=>{const t=$('ltip');if(!t)return clearInterval(tipT);t.style.opacity=0;setTimeout(()=>{t.textContent=TIPS[tipI++%TIPS.length];t.style.opacity=1},300)},2600);$('ltip').textContent=TIPS[tipI++%TIPS.length];
 loadAssets().catch(e=>{console.warn('Personnages 3D indisponibles, retour aux formes simples',e);REAL=false}).finally(()=>{toMenu();show('title');const L=$('loading');L.classList.add('done');setTimeout(()=>L.remove(),600);clearInterval(tipT);const tl=$('tLogo');tl.classList.replace('idle','intro');setTimeout(()=>tl.classList.replace('intro','idle'),1300);$('startB').focus();requestAnimationFrame(frame)});
-window.__W=W;W.THREE=THREE;W.WEAP=WEAP;W.selectWeapon=selectWeapon;W.weapParts=weapParts;W.sndCalc=sndCalc;W.voiceVol=voiceVol;W.PT_BASE=PT_BASE;W.GP=GP;W.PAD=PAD;W.aimTarget=aimTarget;W.hpMax=hpMax;W.becomeProp=becomeProp;W.SRCS=SRCS;W.PT=PT;W.setProp=setProp;W.propLook=propLook;W.PROPS=PROPS;W.finish=finish;W.busyShow=busyShow;W.busyHide=busyHide;W.WH=WH;W.openWheel=openWheel;W.whSel=whSel;W.whGo=whGo;W.SFXB=SFXB;W.mus=()=>MUS;W.hearAt=hearAt;W.SET=SET;W.keys=keys;W.pathTo=pathTo;W.legPath=legPath;W.colliders=colliders;W.POIS=POIS;W.groundAt=groundAt;W.setMap=setMap;W.MAPS=MAPS;W.vc=VC;W.MU=MU;W.cam=cam;W.canSee=canSee;W.sim=n=>{for(let i=0;i<n;i++){W.time+=.05;W.npcs.forEach(a=>updateNPC(a,.05));physics()}};window.__start=start;W.humanShoot=humanShoot;W.camera=camera;W.aimPose=aimPose;W.animate=animate;W.hostState=hostState;W.setLook=setLook;W.lookTarget=lookTarget;W.copyLook=copyLook;W.throwNoise=throwNoise;W.SET=SET;W.PROPS=PROPS;W.PT=PT;W.becomeProp=becomeProp;W.propLook=propLook;W.doTaunt=doTaunt;W.setProp=setProp;W.MU=MU;W.myRec=myRec;W.byPid=byPid;W.pidOf=pidOf;W.participants=participants;W.murderPick=murderPick;W.stabTarget=stabTarget;
+window.__W=W;W.THREE=THREE;W.obbPush=obbPush;W.footOf=footOf;W.spawn=s=>{W.mode=W.mode||"prop";spawnWorldProps(s)};W.makeProp=makePropMesh;W.WEAP=WEAP;W.selectWeapon=selectWeapon;W.weapParts=weapParts;W.sndCalc=sndCalc;W.voiceVol=voiceVol;W.PT_BASE=PT_BASE;W.GP=GP;W.PAD=PAD;W.aimTarget=aimTarget;W.hpMax=hpMax;W.becomeProp=becomeProp;W.SRCS=SRCS;W.PT=PT;W.setProp=setProp;W.propLook=propLook;W.PROPS=PROPS;W.finish=finish;W.busyShow=busyShow;W.busyHide=busyHide;W.WH=WH;W.openWheel=openWheel;W.whSel=whSel;W.whGo=whGo;W.SFXB=SFXB;W.mus=()=>MUS;W.hearAt=hearAt;W.SET=SET;W.keys=keys;W.pathTo=pathTo;W.legPath=legPath;W.colliders=colliders;W.POIS=POIS;W.groundAt=groundAt;W.setMap=setMap;W.MAPS=MAPS;W.vc=VC;W.MU=MU;W.cam=cam;W.canSee=canSee;W.sim=n=>{for(let i=0;i<n;i++){W.time+=.05;W.npcs.forEach(a=>updateNPC(a,.05));physics()}};window.__start=start;W.humanShoot=humanShoot;W.camera=camera;W.aimPose=aimPose;W.animate=animate;W.hostState=hostState;W.setLook=setLook;W.lookTarget=lookTarget;W.copyLook=copyLook;W.throwNoise=throwNoise;W.SET=SET;W.PROPS=PROPS;W.PT=PT;W.becomeProp=becomeProp;W.propLook=propLook;W.doTaunt=doTaunt;W.setProp=setProp;W.MU=MU;W.myRec=myRec;W.byPid=byPid;W.pidOf=pidOf;W.participants=participants;W.murderPick=murderPick;W.stabTarget=stabTarget;
 }
 </script>
 </body>
