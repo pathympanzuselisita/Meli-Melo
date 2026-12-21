@@ -140,7 +140,9 @@ kbd{font:600 13px Barlow,sans-serif;background:rgba(255,255,255,.14);padding:2px
 #cross{position:absolute;left:50%;top:50%;width:26px;height:26px;transform:translate(-50%,-50%)}
 #cross:before,#cross:after{content:"";position:absolute;background:#fff;box-shadow:0 0 3px #000}
 #cross:before{left:12px;top:0;width:2px;height:26px}#cross:after{top:12px;left:0;height:2px;width:26px}
+#cross.pick:before,#cross.pick:after{background:#ffd23f;box-shadow:0 0 6px #ff7a1a}#cross.pick{animation:crossP .9s ease-in-out infinite}@keyframes crossP{50%{transform:translate(-50%,-50%) scale(1.25)}}
 #flash{position:fixed;inset:0;pointer-events:none;background:radial-gradient(transparent 40%,rgba(200,20,10,.75));opacity:0;transition:opacity .4s}
+#spec{position:fixed;left:50%;bottom:118px;transform:translateX(-50%);text-align:center;pointer-events:none;z-index:6}#spec b{display:inline-block;font:800 15px/1 'Barlow Condensed',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#11131a;background:linear-gradient(90deg,#ffd23f,#ff7a1a);padding:6px 12px;transform:skewX(-10deg)}#spec span{display:block;margin-top:8px;font:800 30px/1 'Barlow Condensed',sans-serif;text-transform:uppercase;color:#fff;text-shadow:0 2px 10px #000a}#spec small{display:block;margin-top:6px;font:600 14px/1.3 Barlow,sans-serif;color:#fffc;text-shadow:0 1px 6px #000c}
 #blind{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#07080b;font:700 46px/1.1 'Barlow Condensed',sans-serif;text-transform:uppercase;pointer-events:none}
 #blind small{display:block;font:500 17px Barlow,sans-serif;text-transform:none;color:#cfd5dc;margin-top:10px}
 /* pause */
@@ -564,7 +566,7 @@ kbd{align-self:start;background:color-mix(in srgb,var(--sc,var(--vio)) 30%,trans
   <div class="hint" id="hint"></div>
 </div>
 <div id="flash"></div>
-<div id="blind" hidden></div>
+<div id="blind" hidden></div><div id="spec" hidden><b>Spectateur</b><span id="specN"></span><small id="specH"></small></div>
 
 <section id="pause" class="scr" hidden>
   <div class="pmenu">
@@ -619,7 +621,7 @@ function detectTier(){let gpu='';try{const c=document.createElement('canvas').ge
 const SAVED0=(()=>{try{return JSON.parse(localStorage.getItem('disguise-set')||'{}')}catch(e){return{}}})();
 /* Touches modifiables : action -> touche physique (e.code). Les gestionnaires lisent la touche « par défaut » de l'action. */
 const KB_DEF={up:'KeyW',down:'KeyS',left:'KeyA',right:'KeyD',run:'ShiftLeft',jump:'Space',use:'KeyE',gest:'KeyF',copy:'KeyX',noise:'KeyR',sit:'KeyC',talk:'KeyT',orient:'KeyV',freeze:'KeyG',mic:'KeyM',pause:'KeyP',weapon:'KeyQ'};
-const KB_NAMES={up:'Avancer',down:'Reculer',left:'Aller à gauche',right:'Aller à droite',run:'Courir',jump:'Sauter',use:'Interagir : téléphone, devenir l\'objet, ramasser',gest:'Geste : coucou, provoquer, sortir le couteau',copy:'Disguise : copier l\'apparence',noise:'Disguise : bruit · Prop Hunt : tourner l\'objet',sit:'Disguise : s\'asseoir',talk:'Disguise : parler',orient:'Prop Hunt : bloquer l\'orientation',freeze:'Prop Hunt : figer l\'objet',mic:'Murder : activer / couper le micro',pause:'Pause',weapon:'Chasseur : changer d\'arme'};
+const KB_NAMES={up:'Avancer',down:'Reculer',left:'Aller à gauche',right:'Aller à droite',run:'Courir',jump:'Sauter',use:'Interagir : téléphone, devenir l\'objet, ramasser',gest:'Geste : coucou, provoquer, sortir le couteau',copy:'Disguise : copier l\'apparence',noise:'Disguise : provoquer · Prop Hunt : tourner l\'objet',sit:'Disguise : s\'asseoir',talk:'Disguise : parler',orient:'Prop Hunt : bloquer l\'orientation',freeze:'Prop Hunt : figer l\'objet',mic:'Murder : activer / couper le micro',pause:'Pause',weapon:'Chasseur : changer d\'arme'};
 const KB=Object.assign({},KB_DEF);for(const[a,c]of Object.entries(SAVED0.kb||{}))if(a in KB_DEF&&typeof c==='string'&&c.length<24)KB[a]=c;
 let KB_REV={},KB_LAY=null;
 function kbRebuild(){KB_REV={};for(const a in KB)KB_REV[KB[a]]=KB_DEF[a];for(const a in KB_DEF)if(!(KB_DEF[a]in KB_REV))KB_REV[KB_DEF[a]]='-'}
@@ -629,7 +631,7 @@ const AZ=!navigator.keyboard?.getLayoutMap&&/^fr-(FR|BE|LU|MC)|^fr$/i.test(navig
 const KL=c=>{const l=KB_LAY?.get?.(c);if(l&&l.trim())return l.toUpperCase();if(AZ[c])return AZ[c];return{Space:'Espace',ShiftLeft:'Maj',ShiftRight:'Maj droite',ControlLeft:'Ctrl',ControlRight:'Ctrl droite',AltLeft:'Alt',AltRight:'Alt Gr',Tab:'Tab',CapsLock:'Verr. maj',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',Enter:'Entrée',Backspace:'Retour'}[c]||c.replace(/^Key|^Digit/,'').replace(/^Numpad/,'Pavé ')};
 /* Manette PlayStation / Xbox (disposition standard du navigateur) : action -> numéro de bouton, modifiable dans les paramètres */
 const PAD_DEF={jump:0,copy:1,use:2,gest:3,run:4,noise:5,fire:7,mic:8,pause:9,weapon:11,talk:12,sit:13,orient:14,freeze:15};
-const PAD_NAMES={jump:'Sauter',copy:'Disguise : copier l\'apparence',use:'Interagir : téléphone, devenir l\'objet, ramasser',gest:'Geste : coucou, provoquer, sortir le couteau',run:'Courir (maintenir)',noise:'Disguise : bruit · Prop Hunt : tourner l\'objet',fire:'Tirer, poignarder',mic:'Murder : activer / couper le micro',pause:'Pause',talk:'Disguise : parler',sit:'Disguise : s\'asseoir',orient:'Prop Hunt : bloquer l\'orientation',freeze:'Prop Hunt : figer l\'objet',weapon:'Chasseur : changer d\'arme'};
+const PAD_NAMES={jump:'Sauter',copy:'Disguise : copier l\'apparence',use:'Interagir : téléphone, devenir l\'objet, ramasser',gest:'Geste : coucou, provoquer, sortir le couteau',run:'Courir (maintenir)',noise:'Disguise : provoquer · Prop Hunt : tourner l\'objet',fire:'Tirer, poignarder',mic:'Murder : activer / couper le micro',pause:'Pause',talk:'Disguise : parler',sit:'Disguise : s\'asseoir',orient:'Prop Hunt : bloquer l\'orientation',freeze:'Prop Hunt : figer l\'objet',weapon:'Chasseur : changer d\'arme'};
 const PAD=Object.assign({},PAD_DEF);for(const[a,c]of Object.entries(SAVED0.pad||{}))if(a in PAD_DEF&&Number.isInteger(c)&&c>=0&&c<17)PAD[a]=c;
 const PADL={ps:['✕','○','□','△','L1','R1','L2','R2','Share','Options','L3','R3','↑','↓','←','→','PS'],xb:['A','B','X','Y','LB','RB','LT','RT','Vue','Menu','LS','RS','↑','↓','←','→','Xbox']};
 const GP={active:false,type:'xb',prev:[],held:{},mv:{},nav:0,navT:0,whT:0,wait:null};
@@ -1583,7 +1585,7 @@ function setLook(a,mi,ap){ // le caché prend l'apparence d'un passant
   a.mi=mi;a.u=a.mesh.userData;a.mesh.position.set(a.x,a.y,a.z);a.mesh.rotation.y=a.heading;puff(a.x,a.z)}
 function puff(x,z){const m=new THREE.Mesh(new THREE.SphereGeometry(.6,14,10),new THREE.MeshBasicMaterial({color:'#e9e4da',transparent:true,opacity:.55,depthWrite:false}));
   m.position.set(x,1,z);scene.add(m);W.fx.push({m,life:.5})}
-function clearAgents(){for(const a of W.agents){scene.remove(a.mesh);if(a.spkR)scene.remove(a.spkR);if(a.ind){scene.remove(a.ind.q,a.ind.x)}if(a.label)scene.remove(a.label);if(a.mlabel)scene.remove(a.mlabel)}W.agents=[];W.npcs=[];W.hunters=[];W.player=null;W.hiders=[];W.bots=[];W.remotes=new Map();for(const s of SEATS)s.by=null;clearWorldProps();clearMurder()}
+function clearAgents(){try{propHL(null)}catch(e){}for(const a of W.agents){scene.remove(a.mesh);if(a.spkR)scene.remove(a.spkR);if(a.ind){scene.remove(a.ind.q,a.ind.x)}if(a.label)scene.remove(a.label);if(a.mlabel)scene.remove(a.mlabel)}W.agents=[];W.npcs=[];W.hunters=[];W.player=null;W.hiders=[];W.bots=[];W.remotes=new Map();for(const s of SEATS)s.by=null;clearWorldProps();clearMurder()}
 function spawnPoint(avoid=[]){for(let i=0;i<300;i++){const B=BOUND-2,x=rand(-B,B),z=rand(-B,B);if(blocked(x,z,.8))continue;if(avoid.some(p=>Math.hypot(p.x-x,p.z-z)<p.d))continue;return{x,z}}return{x:0,z:9}}
 function place(a,p){a.x=p.x;a.z=p.z}
 // niveau le plus proche (cartes à étages), trajet par une porte de boutique et/ou un escalator
@@ -1857,7 +1859,7 @@ function damageHider(p,n,h){if(!p.alive)return;p.hp-=n;
   if(p.hp<=0)hiderDown(p)}
 function hiderDown(p){p.hp=0;p.alive=false;p.deadT=0;if(!p.real)freeSeat(p);
   const pr=W.mode==='prop';
-  if(p===W.player){ring.visible=false;if(!W.net)W.endT=1.6;else toast(pr?'Tu as été trouvé ! Tu regardes la fin de la partie.':'Tu as été démasqué ! Tu regardes la fin de la partie.')}
+  if(p===W.player){ring.visible=false;if(!W.net)W.endT=1.6;else toast(pr?'Tu as été trouvé ! Tu es spectateur jusqu’à la fin de la partie.':'Tu as été démasqué ! Tu es spectateur jusqu’à la fin de la partie.')}
   else if(W.net)toast(`${p.nick||'Un joueur'} a été ${pr?'trouvé':'démasqué'}`)}
 
 /* ---------- Tir des chasseurs humains (en ligne) ---------- */
@@ -2139,7 +2141,9 @@ function propPlayer(p,dt){
   if(W.posLock){if((ix||iz||keys.Space)&&!W.lockHintT){W.lockHintT=1;toast(`Objet figé : appuie sur ${K('freeze')} pour bouger`)}ix=iz=0}
   const fx=Math.sin(cam.yaw),fz=Math.cos(cam.yaw),rx=-fz,rz=fx;let dx=fx*iz+rx*ix,dz=fz*iz+rz*ix;const len=Math.hypot(dx,dz);
   const moving=len>0,run=moving&&(keys.ShiftLeft||keys.ShiftRight),spd=moving?(run?5.8:3.2):0;
-  if(moving){dx/=len;dz/=len;if(!W.rotLock)p.heading=lerpAngle(p.heading,Math.atan2(dx,dz),Math.min(1,dt*8));p.x+=dx*spd*dt;p.z+=dz*spd*dt}
+  if(moving){dx/=len;dz/=len;p.x+=dx*spd*dt;p.z+=dz*spd*dt}
+  // l'objet tourne avec la caméra tant qu'il n'est pas figé (ni orientation bloquée)
+  if(!W.rotLock&&!W.posLock)p.heading=lerpAngle(p.heading,cam.yaw,Math.min(1,dt*12));
   if(keys.Space&&!air(p)&&!W.posLock)p.vy=5.6;
   fall(p,dt);
   p.speed=lerp(p.speed,spd,Math.min(1,dt*10));p.susRate=0;p.why=[];propAnim(p,dt);ring.position.set(p.x,groundAt(p.x,p.z,p.y+.05)+.02,p.z)}
@@ -2151,13 +2155,27 @@ function propLook(){const p=W.player;_ray.setFromCamera(_c0,camera);const o=_ray
     if(r&&r.o&&Math.hypot(r.x-p.x,r.z-p.z)<5)best=r;break}
   for(let i=PT_BASE;i<PT.length;i++){const f=PT[i].furn;if(!f||Math.hypot(f.cx-p.x,f.cz-p.z)>5)continue;const hp=_ray.ray.intersectBox(f.box,_fv);if(!hp)continue;const d2=hp.distanceTo(o);
     if(d2>=tP-1&&d2<bd){bd=d2;best={ti:i,ry:f.ry,x:f.cx,z:f.cz}}}
+  if(!best){let ba=.09;const c=new THREE.Vector3();// aide : l'objet le plus proche du viseur
+    for(const q of PROPS.objs){if(!q.o||q.o===p.mesh||Math.hypot(q.x-p.x,q.z-p.z)>5)continue;const h=PT[q.ti]?.h||.5;c.set(q.x,(q.o.position.y||0)+h/2,q.z).sub(o);const L=c.length();if(L<tP-1)continue;const a=c.normalize().angleTo(d);if(a<ba){ba=a;best=q}}
+    for(let i=PT_BASE;i<PT.length;i++){const f=PT[i].furn;if(!f||Math.hypot(f.cx-p.x,f.cz-p.z)>5)continue;f.box.getCenter(c).sub(o);if(c.length()<tP-1)continue;const a=c.normalize().angleTo(d);if(a<ba){ba=a;best={ti:i,ry:f.ry,x:f.cx,z:f.cz}}}}
   return best}
+// contour coloré autour de l'objet visé (coque inversée, légère pour les petits PC)
+const HL={k:null,o:null,m:new THREE.MeshBasicMaterial({color:'#ffd23f',side:THREE.BackSide,transparent:true,opacity:.95,depthWrite:false}),f:new THREE.MeshBasicMaterial({color:'#ffd23f',transparent:true,opacity:.28,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})};
+function propHL(t){const k=t?(t.o?t.o.uuid:'f'+t.ti):null;
+  if(k!==HL.k){if(HL.o){scene.remove(HL.o);HL.o=null}HL.k=k;
+    if(t){let src,P=new THREE.Matrix4();if(t.o){src=t.o;src.updateMatrixWorld(true)}else{const f=PT[t.ti].furn;src=f.tpl;src.updateMatrixWorld(true);P.compose(new THREE.Vector3(f.cx,f.box.min.y,f.cz),new THREE.Quaternion().setFromAxisAngle(_vUp,f.ry),new THREE.Vector3(1,1,1))}
+      const inner=new THREE.Group(),tint=new THREE.Group(),bb=new THREE.Box3();
+      src.traverse(m=>{if(!m.isMesh||!m.geometry)return;const h=new THREE.Mesh(m.geometry,HL.m);h.matrixAutoUpdate=false;h.matrix.multiplyMatrices(P,m.matrixWorld);inner.add(h);const f2=new THREE.Mesh(m.geometry,HL.f);f2.matrixAutoUpdate=false;f2.matrix.copy(h.matrix);tint.add(f2);
+        if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();bb.union(m.geometry.boundingBox.clone().applyMatrix4(h.matrix))});
+      if(!inner.children.length)return;const sz=bb.getSize(new THREE.Vector3()),mx=Math.max(sz.x,sz.y,sz.z)||1,k2=1+clamp(.12/mx,.06,.35),c=bb.getCenter(new THREE.Vector3());
+      const wrap=new THREE.Group();wrap.position.copy(c);wrap.scale.setScalar(k2);inner.position.copy(c).negate();wrap.add(inner);const all=new THREE.Group();all.add(wrap,tint);HL.o=all;scene.add(all)}}
+  if(HL.o){HL.m.color.setHSL(.13-.05*(.5+.5*Math.sin(W.time*6)),1,.58);HL.f.opacity=.2+.12*(.5+.5*Math.sin(W.time*6))}}
 const _fv=new THREE.Vector3();
 function seenTransform(a){for(const h of W.hunters)if(h.alive&&!h.puppet&&canSee(h,a)&&dist(h,a)<20){h.state='chase';h.prey=a;h.unseen=0;if(a===W.player){alertSnd();toast('Un chasseur t\'a vu te transformer !')}}}
 function becomeProp(){const p=W.player;if(W.mode!=='prop'||!p.hider||!p.alive||W.propCd>0)return;
   const t=propLook();if(!t){toast('Vise un objet à moins de 5 m pour te transformer');return}
   if(t.ti===p.prop){p.heading=t.ry;toast('Orientation copiée sur cet objet');return}
-  p.heading=t.ry;setProp(p,t.ti);W.propCd=2;W.rotLock=true;toast(`Tu es maintenant : ${PT[t.ti].name} (${(SZ[PT[t.ti].sz]||'Moyen').toLowerCase()})`);
+  p.heading=t.ry;cam.yaw=t.ry;setProp(p,t.ti);W.propCd=2;toast(`Tu es maintenant : ${PT[t.ti].name} (${(SZ[PT[t.ti].sz]||'Moyen').toLowerCase()})`);
   if(!W.net||W.net.host)seenTransform(p)}
 function playTaunt(x,z,ty,y){if(!AC)return;const out=spatial(x,z,y),t0=AC.currentTime;
   if(playSfx(ty,out))return;
@@ -2171,7 +2189,7 @@ function playTaunt(x,z,ty,y){if(!AC)return;const out=spatial(x,z,y),t0=AC.curren
 function tauntAt(x,z,ty,src,auth,y){playTaunt(x,z,ty,y??src?.y);const ox=x,oz=z;if(src===W.player)W.pings.push({x,z,t:W.time});
   if(src)src.heard=W.time;if(!auth)return;
   for(const h of W.hunters){if(!h.alive||h.puppet||h.state==='chase')continue;const d=Math.hypot(h.x-x,h.z-z),k=clamp(1-d/HEAR,0,1);if(Math.random()>Math.sqrt(k))continue;const e=6+d*.3;h.state='noise';h.nx=ox+rand(-e,e);h.nz=oz+rand(-e,e);h.timer=12;h.prog={x:h.x,z:h.z,t:0}}}
-function doTaunt(auto,si){const p=W.player;if(W.mode!=='prop'||!p.hider||!p.alive)return;if(!auto&&W.tauntCd>0)return;
+function doTaunt(auto,si){const p=W.player;if((W.mode!=='prop'&&W.mode!=='disguise')||!p.hider||!p.alive)return;if(!auto&&W.tauntCd>0)return;
   const ti=auto?12:si>=0&&si<12?si:Math.random()*12|0;W.tauntCd=6;W.autoT=AUTO_T;W.myTaunt={k:++W.tauntK,t:ti};
   toast(auto?'Provocation automatique : les chasseurs t\'ont entendu':'Provocation : '+SFX_LABEL[TAUNTS[ti]]);tauntAt(p.x,p.z,TAUNTS[ti],p,!W.net||W.net.host)}
 // tir d'un chasseur humain : on touche ce que le viseur montre
@@ -2234,15 +2252,15 @@ function updateBot(b,dt){if(!b.alive){deadAnim(b,dt);return}let spd=0;
   b.speed=lerp(b.speed,spd,Math.min(1,dt*8));propAnim(b,dt)}
 function setGadgets(){const P=W.mode==='prop',M=W.mode==='murder';$('gLock').hidden=!P;$('slab').style.color='';$('prompt').style.borderLeftColor='';$('gNoise').classList.remove('on');
   $('tHL').textContent=M?'En vie':'Cachés';$('tCL').textContent=M?'Morts':'Chasseurs';$('gCopyK').textContent=P?K('use'):K('copy');$('gCopyB').textContent=P?'Objet':'Copier';$('gCopyS').textContent=P?'Se transformer':'Apparence';
-  $('gNoiseK').textContent=P?K('gest'):K('noise');$('gNoiseB').textContent=P?'Provoquer':'Bruit';$('gNoiseS').textContent=P?'Son moqueur':'Distraction';
+  $('gNoiseK').textContent=P?K('gest'):K('noise');$('gNoiseB').textContent='Provoquer';$('gNoiseS').textContent='Son moqueur';
   $('iA').textContent=M?'Indices':P?'Tirs ratés':'Bavures';$('iB').textContent=M?'Indices sur la carte':P?'Objets sur la carte':'Passants';$('stML').textContent=M?'Morts':P?'Tirs sur de faux objets':'Bavures';
   if(M){$('gCopyK').textContent=K('use');$('gCopyB').textContent='Ramasser';$('gCopyS').textContent='Indices · donner'}
   $('hpw').style.borderLeftColor=W.role==='c'?'var(--org)':'var(--blue)'}
 function propHud(p){
   $('gCopyN').textContent=W.propCd>0?Math.ceil(W.propCd):'';$('gCopy').classList.toggle('off',W.propCd>0);$('gCopyI').style.width=(100-W.propCd/2*100)+'%';
   $('gNoiseN').textContent=W.tauntCd>0?Math.ceil(W.tauntCd):'';$('gNoise').classList.toggle('off',W.tauntCd>0);$('gNoiseI').style.width=(100-W.tauntCd/6*100)+'%';
-  if(!p.alive){$('slab').textContent='Trouvé !';$('sus').style.width='0';$('why').textContent='Tu regardes la fin de la partie';$('center').innerHTML='';$('prompt').hidden=true;return}
-  if(fr%6===0)W.lookT=W.propCd<=0?propLook():null;const lt=W.lookT;
+  if(!p.alive){propHL(null);$('slab').textContent='Trouvé !';$('sus').style.width='0';$('why').textContent='Tu es spectateur jusqu’à la fin de la partie';$('center').innerHTML='';$('prompt').hidden=true;return}
+  if(fr%6===0)W.lookT=W.propCd<=0?propLook():null;const lt=W.lookT;propHL(p.alive&&W.state==='play'?lt:null);$('cross').hidden=false;$('cross').classList.toggle('pick',!!lt);
   $('prompt').hidden=!lt;if(lt)$('prompt').textContent=lt.ti===p.prop?'E  Copier l\'orientation de cet objet':`E  Devenir : ${PT[lt.ti].name}`;
   $('slab').textContent=PT[p.prop].name+(W.posLock?' · figé':W.rotLock?' · orientation bloquée':'');
   $('gLock').classList.toggle('on',W.posLock);$('gLockS').textContent=W.posLock?'Figé':'Libre';$('gLockI').style.width=W.posLock?'100%':'0';
@@ -2375,7 +2393,7 @@ function murderBot(a,dt){const r=recOf(a);if(!r||!a.alive)return false;r.kf=a.kf
 function murderTick(dt){const host=!W.net||W.net.host;W.roleT=Math.max(0,(W.roleT||0)-dt);W.stabCd=Math.max(0,(W.stabCd||0)-dt);
   if(host&&W.player&&myRec())myRec().kf=W.kf?1:0;
   for(const a of participants()){const r=recOf(a);a.mr=r.mr;a.gun=!!r.gun&&a.alive;a.kf=a===W.player?W.kf&&r.mr==='m':!!r.kf;
-    if(!r.alive&&a.alive){a.alive=false;a.deadT=0;a.emote=null;if(a.seat||a.seatT)freeSeat(a);deathFx(a);if(a===W.player){ring.visible=false;W.kf=false;toast('Tu es mort. Tu regardes la fin de la partie.')}}
+    if(!r.alive&&a.alive){a.alive=false;a.deadT=0;a.emote=null;if(a.seat||a.seatT)freeSeat(a);deathFx(a);if(a===W.player){ring.visible=false;W.kf=false;toast('Tu es mort. Tu es spectateur jusqu’à la fin de la partie.')}}
     if(a!==W.player){if(!a.mlabel)a.mlabel=label2(aliasOf(r));a.mlabel.visible=a.alive&&!!W.player&&dist(a,W.player)<20;a.mlabel.position.set(a.x,a.y+2.12,a.z)}}
   if(host){for(const k in W.mrec){const r=W.mrec[k];if(r.blind>0)r.blind=Math.max(0,r.blind-dt)}
   }
@@ -2442,7 +2460,7 @@ function murderHud(p){const r=myRec()||{mr:'i',clues:0,gun:0,blind:0,al:0},A=par
   const blind=r.blind>0&&p.alive;$('blind').hidden=!blind;if(blind)$('blind').innerHTML=`Tu as abattu un innocent<small>Tu es sonné et tu as lâché ton arme · ${Math.ceil(r.blind)} s</small>`;
   $('slab').textContent=(p.alive?(m?'Meurtrier':r.gun?'Innocent armé':'Innocent'):'Mort')+' · '+aliasOf(r);$('slab').style.color=m&&p.alive?'#ff5a4a':'';
   $('sus').style.width=(r.clues/5*100)+'%';
-  $('why').textContent=!p.alive?'Tu regardes la fin de la partie':m?'Élimine tout le monde sans te faire voir':r.gun?'Abats le meurtrier, mais pas un innocent':'Ramasse 5 indices pour obtenir un pistolet';
+  $('why').textContent=!p.alive?'Tu es spectateur jusqu’à la fin de la partie':m?'Élimine tout le monde sans te faire voir':r.gun?'Abats le meurtrier, mais pas un innocent':'Ramasse 5 indices pour obtenir un pistolet';
   $('gCopyN').textContent=m?'':r.clues;$('gCopy').classList.toggle('off',m||!(nearClue()>=0||nearGun()));$('gCopyI').style.width=(r.clues/5*100)+'%';
   if(m){$('gNoiseK').textContent=K('gest');$('gNoiseB').textContent='Couteau';$('gNoiseS').textContent=W.kf?'Sorti':'Rangé';$('gNoise').classList.toggle('on',W.kf);$('gNoise').classList.toggle('off',W.stabCd>0);$('gNoiseN').textContent='';$('gNoiseI').style.width=W.kf?'100%':'0'}
   else{$('gNoiseK').textContent='Clic';$('gNoiseB').textContent=r.gun?'Pistolet':'Arme';$('gNoiseS').textContent=r.gun?(W.fire>0?'Rechargement':'Prêt'):`${r.clues}/5 indices`;$('gNoise').classList.remove('on');
@@ -2506,11 +2524,37 @@ function alertSnd(){if(!AC)return;[0,.14].forEach((t,i)=>{const o=AC.createOscil
 
 /* ---------- Caméra ---------- */
 const ray=new THREE.Raycaster();
-function updateCamera(){const p=W.player,t=new THREE.Vector3(p.x,p.y+(p.prop!=null&&p.alive?Math.max(.9,PT[p.prop].h+.5):1.6),p.z),cp=Math.cos(cam.pitch);
+/* ---------- Spectateur : après sa mort ou en arrivant en cours de partie ---------- */
+const SPEC={on:false,t:null,free:false,late:false,pos:new THREE.Vector3(),pt:false,pl:false,jp:false};
+function specReset(){Object.assign(SPEC,{on:false,t:null,free:false,late:false,pt:false,pl:false,jp:false});$('spec').hidden=true}
+function specList(){return W.agents.filter(a=>a.alive&&a!==W.player&&a.kind!=='npc'&&a.mesh?.visible!==false)}
+function specName(a){if(!a)return'';if(W.mode==='murder'){const r=recOf(a);return r?aliasOf(r):'Joueur'}return a.nick||(a.kind==='hunter'?'Chasseur':a.prop!=null?'Objet':'Joueur')}
+function specNext(dir){const L=specList();if(!L.length){SPEC.t=null;SPEC.free=true;SPEC.auto=true;return}SPEC.auto=false;const i=L.indexOf(SPEC.t);SPEC.t=L[((i<0?(dir>0?-1:0):i)+dir+L.length)%L.length];SPEC.free=false}
+function specStart(late){if(SPEC.on)return;SPEC.on=true;SPEC.late=!!late;SPEC.pos.copy(camera.position);SPEC.t=null;specNext(1);cam.dist=4.2}
+function specFree(){SPEC.free=!SPEC.free;SPEC.auto=false;if(SPEC.free)SPEC.pos.copy(camera.position);else if(!SPEC.t||!SPEC.t.alive)specNext(1)}
+function specTick(dt){const p=W.player;if(!p)return;
+  if(!SPEC.on&&W.state==='play'&&p.alive===false&&p.deadT>2.2)specStart(false);
+  if(!SPEC.on)return;if(SPEC.late&&p.mesh)p.mesh.visible=false;
+  const t=!!GP.trig,l=!!GP.ltrig,j=!!keys.Space;if(t&&!SPEC.pt)specNext(1);if(l&&!SPEC.pl)specNext(-1);if(j&&!SPEC.jp)specFree();SPEC.pt=t;SPEC.pl=l;SPEC.jp=j;
+  if(SPEC.auto&&specList().length)specNext(1);
+  if(!SPEC.free&&(!SPEC.t||!SPEC.t.alive||!W.agents.includes(SPEC.t)))specNext(1);
+  if(SPEC.free){const cp=Math.cos(cam.pitch),f=new THREE.Vector3(Math.sin(cam.yaw)*cp,-Math.sin(cam.pitch),Math.cos(cam.yaw)*cp),r=new THREE.Vector3(-Math.cos(cam.yaw),0,Math.sin(cam.yaw));
+    const ix=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),iz=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),sp=(keys.ShiftLeft||keys.ShiftRight?16:7)*dt;
+    SPEC.pos.addScaledVector(f,iz*sp).addScaledVector(r,ix*sp);SPEC.pos.y=clamp(SPEC.pos.y,-6,40)}
+  $('spec').hidden=false;$('specN').textContent=SPEC.free?'Caméra libre':specName(SPEC.t);
+  $('specH').textContent=SPEC.free?`ZQSD/WASD se déplacer · Maj plus vite · Espace suivre un joueur`:`Clic joueur suivant · Clic droit précédent · Espace caméra libre`;
+  if(GP.active)$('specH').textContent=SPEC.free?'Stick gauche se déplacer · Saut : suivre un joueur':'R2 suivant · L2 précédent · Saut : caméra libre'}
+function specListener(){if(!SPEC.on)return W.player;if(SPEC.free)return{x:SPEC.pos.x,y:SPEC.pos.y-1.6,z:SPEC.pos.z,alive:false};const a=SPEC.t||W.player;return{x:a.x,y:a.y||0,z:a.z,alive:false}}
+function updateCamera(){if(SPEC.on){specCamera();return}const p=W.player,t=new THREE.Vector3(p.x,p.y+(p.prop!=null&&p.alive?Math.max(.9,PT[p.prop].h+.5):1.6),p.z),cp=Math.cos(cam.pitch);
   if(W.role==='c'||W.mode==='murder'){t.x+=Math.cos(cam.yaw)*-.45;t.z+=Math.sin(cam.yaw)*.45}  // chasseur : caméra par-dessus l'épaule pour viser
   const dir=new THREE.Vector3(-Math.sin(cam.yaw)*cp,Math.sin(cam.pitch),-Math.cos(cam.yaw)*cp);
   ray.set(t,dir);ray.far=cam.dist;const hit=ray.intersectObjects(solid,false)[0];const d=hit?Math.max(.6,hit.distance-.3):cam.dist;
   camera.position.copy(t).addScaledVector(dir,d);camera.lookAt(t)}
+function specCamera(){const cp=Math.cos(cam.pitch);
+  if(SPEC.free||!SPEC.t){camera.position.copy(SPEC.pos);camera.lookAt(SPEC.pos.x+Math.sin(cam.yaw)*cp,SPEC.pos.y-Math.sin(cam.pitch),SPEC.pos.z+Math.cos(cam.yaw)*cp);return}
+  const a=SPEC.t,t=new THREE.Vector3(a.x,(a.y||0)+(a.prop!=null&&PT[a.prop]?Math.max(.9,PT[a.prop].h+.5):1.6),a.z),dir=new THREE.Vector3(-Math.sin(cam.yaw)*cp,Math.sin(cam.pitch),-Math.cos(cam.yaw)*cp);
+  ray.set(t,dir);ray.far=cam.dist;const hit=ray.intersectObjects(solid,false)[0];const d=hit?Math.max(.6,hit.distance-.3):cam.dist;
+  camera.position.copy(t).addScaledVector(dir,d);camera.lookAt(t);SPEC.pos.copy(camera.position)}
 function menuCamera(){const a=W.time*.05;camera.position.set(Math.sin(a)*30,17,Math.cos(a)*30);camera.lookAt(0,1,0)}
 
 /* ---------- HUD ---------- */
@@ -2530,25 +2574,26 @@ function drawMap(){const g=mapCtx,S=340,k=S/90,X=x=>(x+45)*k;g.clearRect(0,0,S,S
 const fmt=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 function hud(){const p=W.player,hunter=W.role==='c',prop=W.mode==='prop',R=[...W.remotes.values()];
   $('time').textContent=fmt(Math.max(0,W.duration-W.elapsed));$('tlab').textContent=W.grace>0?'Préparation':'Temps restant';
+  if(SPEC.late){for(const id of['cross','gad','prompt','susb','hpw','weap'])if($(id))$(id).hidden=true;$('center').innerHTML='';$('slab').textContent='Spectateur';$('why').textContent='Partie déjà commencée : tu joueras la prochaine';return}
   if(W.mode==='murder'){murderHud(p);return}
   $('tH').textContent=(p.hider&&p.alive?1:0)+R.filter(r=>r.hider&&r.alive).length+W.bots.filter(b=>b.alive).length;
   $('tC').textContent=(hunter&&p.alive?1:0)+R.filter(r=>r.role==='c'&&r.alive).length+W.hunters.filter(h=>h.alive).length;
   $('mis').textContent=prop?W.mistakes:`${W.mistakes}/${W.maxM}`;$('alive').textContent=prop?PROPS.objs.length:W.npcs.filter(n=>n.alive).length;
   $('cross').hidden=!hunter||!p.alive;$('hpw').hidden=hunter&&!prop;$('susb').hidden=hunter;$('susb').classList.toggle('sus',!prop);$('eye').style.display=hunter||prop?'none':'';$('gad').hidden=hunter||!p.alive;
-  $('hint').textContent=hunter?(prop?`${KMOVE()} bouger · ${K('run')} courir · ${CLK()} tirer · Un mauvais objet touché coûte 5 PV · Échap pause`:`${KMOVE()} bouger · ${K('run')} courir · ${GP.active?'Stick droit':'Souris'} viser · ${CLK()} tirer · Échap pause`):(prop?`${K('use')} se transformer · ${K('freeze')} figer · ${K('gest')} provoquer · ${K('noise')} tourner · ${K('orient')} bloquer l'orientation · ${K('jump')} sauter · ${K('run')} courir · Échap pause`:`${K('copy')} copier · ${K('noise')} bruit · ${K('sit')} s'asseoir · ${K('use')} téléphone · ${K('gest')} coucou · ${K('talk')} parler · ${K('run')} courir · Échap pause`);
+  $('hint').textContent=hunter?(prop?`${KMOVE()} bouger · ${K('run')} courir · ${CLK()} tirer · Un mauvais objet touché coûte 5 PV · Échap pause`:`${KMOVE()} bouger · ${K('run')} courir · ${GP.active?'Stick droit':'Souris'} viser · ${CLK()} tirer · Échap pause`):(prop?`${K('use')} se transformer · ${K('freeze')} figer · ${K('gest')} provoquer · ${K('noise')} tourner · ${K('orient')} bloquer l'orientation · ${K('jump')} sauter · ${K('run')} courir · Échap pause`:`${K('copy')} copier · ${K('noise')} provoquer · ${K('sit')} s'asseoir · ${K('use')} téléphone · ${K('gest')} coucou · ${K('talk')} parler · ${K('run')} courir · Échap pause`);
   const blind=hunter&&W.grace>0;$('blind').hidden=!blind;
   if(blind)$('blind').innerHTML=`Tu ouvres les yeux dans ${Math.ceil(W.grace)}<small>${prop?'Les cachés se transforment en objets du décor':'Les cachés se mêlent à la foule'}</small>`;
   $('hpN').textContent=Math.max(0,p.hp|0);{const f=Math.max(0,p.hp)/(p.hpMax||100)*100;$('hp').style.width=f+'%';$('hp').style.background=f>50?'#fff':f>25?'#ffd23f':'#ff4a3d'}
-  if(hunter){$('slab').textContent=p.alive?'Chasseur':'Éliminé';$('why').textContent=!p.alive?'Tu regardes la fin de la partie':W.fire>0?'Rechargement…':prop?'Chaque mauvais objet touché : −5 PV':'Chaque innocent touché est une bavure';$('center').innerHTML='';$('prompt').hidden=true;return}
+  if(hunter){$('slab').textContent=p.alive?'Chasseur':'Éliminé';$('why').textContent=!p.alive?'Tu es spectateur jusqu’à la fin de la partie':W.fire>0?'Rechargement…':prop?'Chaque mauvais objet touché : −5 PV':'Chaque innocent touché est une bavure';$('center').innerHTML='';$('prompt').hidden=true;return}
   if(prop){propHud(p);return}
-  $('gNoiseN').textContent=W.noiseN;$('gNoise').classList.toggle('off',W.noiseN<=0||W.noiseCd>0);$('gNoiseI').style.width=(W.noiseN<=0?0:100-W.noiseCd/5*100)+'%';
+  $('gNoiseN').textContent=W.tauntCd>0?Math.ceil(W.tauntCd):'';$('gNoise').classList.toggle('off',W.tauntCd>0);$('gNoiseI').style.width=(100-W.tauntCd/6*100)+'%';$('gNoiseS').textContent=W.grace>0?'Son moqueur':`Auto dans ${Math.ceil(W.autoT)} s`;
   $('gCopyN').textContent=W.copyCd>0?Math.ceil(W.copyCd):'';$('gCopy').classList.toggle('off',W.copyCd>0);$('gCopyI').style.width=(100-W.copyCd/10*100)+'%';
   if(fr%6===0)W.lookT=p.alive&&W.copyCd<=0&&!p.seat?lookTarget(4):null;
   const lt=W.lookT;$('prompt').hidden=!(lt&&lt.alive&&(lt.mi!==p.mi||!REAL));if(!$('prompt').hidden)$('prompt').textContent='X  Copier l\'apparence de ce passant';
   let s,chase,seen;
   if(!W.net||W.net.host){chase=W.hunters.some(h=>h.state==='chase'&&h.prey===p);s=chase?100:Math.max(0,...W.hunters.map(h=>susOf(h,p)));seen=W.hunters.some(h=>h.sees)}
   else{const m=W.mySus||[0,0,0];s=m[0];chase=!!m[1];seen=!!m[2]}
-  if(!p.alive){$('slab').textContent='Démasqué';$('sus').style.width='0';$('why').textContent='Tu regardes la fin de la partie';$('center').innerHTML='';$('prompt').hidden=true;return}
+  if(!p.alive){$('slab').textContent='Démasqué';$('sus').style.width='0';$('why').textContent='Tu es spectateur jusqu’à la fin de la partie';$('center').innerHTML='';$('prompt').hidden=true;return}
   $('sus').style.width=s+'%';$('slab').textContent=chase?'Repéré ! Fonds-toi dans la foule':s<30?'Discret':s<70?'Intrigué':'Suspect';
   $('eye').classList.toggle('on',seen);
   $('why').textContent=p.cover?'Panique : tu peux courir sans attirer l\'attention':p.why.join(' · ');
@@ -2576,7 +2621,7 @@ function spawnLocal(role){
     const twin=W.npcs.find(n=>n.mi===mi);p=makeAgent('player',twin?{...twin.ap}:appearance(),NPC_MODELS[mi]);place(p,spawnPoint(CORNERS.map(([x,z])=>({x,z,d:24}))));p.hider=true;W.hiders.push(p)}
   Object.assign(W,{noiseN:3,noiseCd:0,copyCd:0,myNoise:null,pings:[],lookT:null,tauntCd:0,autoT:AUTO_T,myTaunt:null,propCd:0,rotLock:false,posLock:false,kf:false,myKn:null,myCk:null,myGp:null,roleT:W.mode==='murder'?6:0,stabCd:0});
   Object.assign(p,{hp:100,toggles:[],wasMoving:false,susRate:0,why:[],turn:0,waveT:0,role});W.weap=0;W.ammo=WEAP.map(w=>w.ammo||0);W.trig=false;for(const n of W.nades||[])scene.remove(n.o);W.nades=[];p.hpMax=hpMax(p);p.hp=p.hpMax;
-  W.player=p;W.role=role;cam.yaw=role==='c'?p.heading:rand(-3,3);cam.dist=role==='c'?3.4:p.prop!=null?4.2:W.mode==='murder'?3.6:4.6;ring.visible=true;setGadgets();
+  specReset();propHL(null);W.player=p;W.role=role;cam.yaw=role==='c'?p.heading:rand(-3,3);cam.dist=role==='c'?3.4:p.prop!=null?4.2:W.mode==='murder'?3.6:4.6;ring.visible=true;setGadgets();
 }
 function start(){
   W.net=null;W.mode='disguise';clearAgents();setMap('city');const D=CFG;
@@ -2685,7 +2730,7 @@ const lmsg=t=>$('lmsg').textContent=t;
 /* ---------- Chat vocal de proximité (Murder uniquement) ----------
    Connexions WebRTC directes entre joueurs du salon (le serveur ne relaie que la mise en relation).
    Le volume de chaque voix dépend de la distance entre les personnages ; les morts ne parlent plus. */
-const VC={want:false,on:false,stream:null,pcs:new Map(),room:null,an:null,buf:null,ok:()=>!!(W.net&&W.selMode==='murder'&&W.net.nr.signal)};
+const VC={want:false,on:false,stream:null,pcs:new Map(),room:null,an:null,buf:null,ok:()=>!!(W.net&&W.net.nr.signal)};
 let ICE=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}];
 // relais Metered (TURN) fourni par le serveur du jeu : la voix passe aussi derrière les réseaux fermés
 function iceLoad(){fetch('/ice',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(l=>{if(Array.isArray(l)&&l.length)ICE=l}).catch(()=>{})}
@@ -2738,15 +2783,15 @@ function vcTick(dt){const want=VC.ok()&&['lobby','play','pause','end'].includes(
   const inGame=W.game&&W.player&&['play','pause','end'].includes(W.state),P=W.player;let rx=1,rz=0;
   if(inGame){camera.getWorldDirection(_vcd);const l=Math.hypot(_vcd.x,_vcd.z)||1;rx=-_vcd.z/l;rz=_vcd.x/l}
   for(const[id,v]of VC.pcs){if(!v.g)continue;let vol=1;const a=W.remotes.get(id);
-    if(inGame)vol=a?voiceVol(P,a):0;
+    if(inGame){const L=specListener();if(a)vol=voiceVol(L,a);else{const pe=nr.peers().find(q=>q.peer===id);vol=pe?.presence?.sp&&L.alive===false?1:0}}
     v.g.gain.setTargetAtTime(vol*SET.vvol,AC.currentTime,.08);if(v.pan)v.pan.pan.setTargetAtTime(0,AC.currentTime,.08);
     if(!v.buf&&v.an)v.buf=new Uint8Array(v.an.fftSize);if(a)a.spk=vol>0&&vcLevel(v.an,v.buf)>.06}
   if(P)P.spk=inGame&&VC.on&&vcLevel(VC.an,VC.buf)>.06;spkRings(inGame);
   const lv=VC.on&&myAliveVc()?vcLevel(VC.an,VC.buf):0;$('gMicI').style.width=lv*100+'%';$('vcL').style.width=lv*100+'%'}
-function vcUI(){const ok=VC.ok();$('lvc').hidden=!ok&&!(W.net&&W.selMode==='murder');$('vcB').disabled=!ok;
-  if(W.net&&W.selMode==='murder'&&!W.net.nr.signal)$('vcN').textContent='Chat vocal indisponible ici : joue sur le site du jeu pour l\'utiliser.';
+function vcUI(){const ok=VC.ok();$('lvc').hidden=!ok&&!W.net;$('vcB').disabled=!ok;
+  if(W.net&&!W.net.nr.signal)$('vcN').textContent='Chat vocal indisponible ici : joue sur le site du jeu pour l\'utiliser.';
   $('vcB').textContent=VC.on?'🎙️ Micro activé ('+K('mic')+')':'🎙️ Activer le micro ('+K('mic')+')';$('vcB').classList.toggle('on',VC.on);
-  const mg=$('gMic');mg.hidden=!(ok&&W.mode==='murder');$('gMicK').textContent=K('mic');const dead=!myAliveVc();const ghost=W.player&&W.player.alive===false&&W.state==='play';$('gMicS').textContent=!VC.on?'Coupé':ghost?'Mort : seuls les morts t\'entendent':'Activé';mg.classList.toggle('on',VC.on);mg.classList.toggle('off',!VC.on)}
+  const mg=$('gMic');mg.hidden=!ok;$('gMicK').textContent=K('mic');const dead=!myAliveVc();const ghost=W.player&&W.player.alive===false&&W.state==='play';$('gMicS').textContent=!VC.on?'Coupé':ghost?'Mort : seuls les morts t\'entendent':'Activé';mg.classList.toggle('on',VC.on);mg.classList.toggle('off',!VC.on)}
 
 /* ---------- Amis PGU : qui est en ligne, invitations ----------
    Les joueurs venus du launcher rejoignent une salle commune « melimelo-hub » et y publient leur pseudo PGU,
@@ -2814,8 +2859,8 @@ function renderLobby(peers){
 function sendPresence(){
   const N=W.net;if(!N)return;const P=W.player,inGame=W.game&&P&&['play','pause','end'].includes(W.state);
   const pr={n:W.nick,r:W.netRole,host:N.host?1:null,gid:N.gid,
-    p:inGame?[P.x*100|0,P.z*100|0,P.heading*100|0,P.speed*10|0,emCode(P.emote),P.y*100|0,P.alive?1:0]:null,
-    m:inGame?P.mi:null,sr:inGame?(P.susRate|0):null,sh:inGame?W.myShot:null,nz:inGame?W.myNoise:null,pt:inGame&&P.prop!=null?P.prop:null,tn:inGame?W.myTaunt:null,wp:inGame&&W.role==='c'&&W.mode!=='murder'?W.weap|0:null,kf:inGame&&W.mode==='murder'&&W.kf?1:null,kn:inGame?W.myKn:null,ck:inGame?W.myCk:null,gv:inGame?W.myGv:null,gp:inGame?W.myGp:null,md:N.host?W.selMode:null,mp:N.host?W.selMap:null,g:N.host?hostState():null,va:VC.want?1:null,vm:VC.on?1:null,pk:SEC.pub,pn:SET.pgu||null,pa:!inGame&&PAV.sm.startsWith('https:')?PAV.sm:null}; // pseudo PGU : la photo se trouve dans le salon commun des joueurs PGU
+    p:inGame&&!SPEC.late?[P.x*100|0,P.z*100|0,P.heading*100|0,P.speed*10|0,emCode(P.emote),P.y*100|0,P.alive?1:0]:null,
+    m:inGame?P.mi:null,sr:inGame?(P.susRate|0):null,sh:inGame?W.myShot:null,nz:inGame?W.myNoise:null,pt:inGame&&P.prop!=null?P.prop:null,tn:inGame?W.myTaunt:null,wp:inGame&&W.role==='c'&&W.mode!=='murder'?W.weap|0:null,kf:inGame&&W.mode==='murder'&&W.kf?1:null,kn:inGame?W.myKn:null,ck:inGame?W.myCk:null,gv:inGame?W.myGv:null,gp:inGame?W.myGp:null,md:N.host?W.selMode:null,mp:N.host?W.selMap:null,g:N.host?hostState():null,va:VC.want?1:null,vm:VC.on?1:null,sp:SPEC.on?1:null,pk:SEC.pub,pn:SET.pgu||null,pa:!inGame&&PAV.sm.startsWith('https:')?PAV.sm:null}; // pseudo PGU : la photo se trouve dans le salon commun des joueurs PGU
   N.nr.presence(pr).catch(()=>{});
 }
 const STC={patrol:0,inspect:1,chase:2,search:3,noise:4},STN=['patrol','inspect','chase','search','noise'];
@@ -2824,7 +2869,7 @@ function hostState(){
   const su={},hp={};
   for(const[k,a]of W.remotes){if(a.hider||W.mode==='prop')hp[k]=a.hp;if(a.hider){const ch=W.hunters.some(h=>h.state==='chase'&&h.prey===a);
     su[k]=[ch?100:Math.max(0,...W.hunters.map(h=>susOf(h,a)))|0,ch?1:0,W.time-(a.seen||-9)<.3?1:0]}}
-  return{ph:G.ph,id:G.id,t:Math.max(0,W.duration-W.elapsed)*10|0,gr:Math.max(0,W.grace)*10|0,mis:W.mistakes,mx:W.maxM,res:G.res||null,
+  return{ph:G.ph,id:G.id,pl:G.pl||null,t:Math.max(0,W.duration-W.elapsed)*10|0,gr:Math.max(0,W.grace)*10|0,mis:W.mistakes,mx:W.maxM,res:G.res||null,
     mod:W.npcs.map(n=>n.mi),npc:W.npcs.flatMap(n=>[n.x*10|0,n.z*10|0,n.heading*100|0,n.speed*10|0,emCode(n.emote)]),dead:W.npcs.flatMap((n,i)=>n.alive?[]:[i]),
     ai:W.hunters.flatMap(h=>[h.x*10|0,h.z*10|0,h.heading*100|0,h.speed*10|0,STC[h.state]|0,h.susp|0,h.mi,h.alive?1:0]),hp,su,
     md:W.mode,mp:W.map,du:W.duration,sd:G.seed|0,pb:W.bots.flatMap(b=>[b.x*10|0,b.z*10|0,b.heading*100|0,b.prop|0,b.alive?1:0,b.speed*10|0]),ev:W.ev.slice(-5),mu:W.mode==='murder'?muState():null,
@@ -2835,8 +2880,9 @@ function hostStart(){
   const N=W.net;if(!N?.host)return;
   const peers=N.nr.peers().filter(p=>p.presence?.n),humanHunters=peers.filter(p=>p.presence.r==='c').length;
   W.mode=W.selMode;const M=MODES[W.mode];clearAgents();setMap(mapFor(W.mode,W.selMap));
-  Object.assign(W,{mistakes:0,maxM:W.mode==='prop'?999:CFG.maxM,elapsed:0,duration:M.dur,grace:W.testGrace??M.grace,panics:[],endT:0,ev:[],evK:0,game:{ph:'play',id:Math.random().toString(36).slice(2,8),res:null,seed:Math.random()*1e9|0}});
+  Object.assign(W,{mistakes:0,maxM:W.mode==='prop'?999:CFG.maxM,elapsed:0,duration:M.dur,grace:W.testGrace??M.grace,panics:[],endT:0,ev:[],evK:0,game:{ph:'play',id:Math.random().toString(36).slice(2,8),res:null,seed:Math.random()*1e9|0,pl:null}});
   secReset();N.gid=W.game.id;N.last={};N.lastN={};N.lastT={};N.lastKn={};N.lastCk={};N.lastGv={};N.lastGp={};W.shotK=0;W.myShot=null;
+  W.game.pl=[N.me,...peers.map(p=>p.peer)];
   spawnWorldProps(W.game.seed); // objets petits, moyens et grands dans tous les modes
   if(W.mode==='murder')murderSetup(peers);
   else if(W.mode==='prop'){} // Prop Hunt : uniquement des joueurs
@@ -2847,10 +2893,12 @@ function hostStart(){
 function clientStart(g){
   secReset();const N=W.net;W.mode=MODES[g.md]?g.md:'disguise';clearAgents();setMap(mapFor(W.mode,g.mp));N.gid=g.id;N.last={};N.lastN={};N.lastT={};N.lastEv=Math.max(0,...(g.ev||[]).map(e=>e[0]));N.lastKn={};N.lastCk={};N.lastGv={};N.lastGp={};N.lastMev=Math.max(0,...(g.mu?.ev||[]).map(e=>e[0]));W.shotK=0;W.myShot=null;
   W.duration=g.du||MODES[W.mode].dur;spawnWorldProps(g.sd);if(W.mode==='murder'&&g.mu){spawnClues(g.mu.cs);applyMu(g.mu);setAmbience(true)}
-  Object.assign(W,{game:{ph:'play',id:g.id},mistakes:g.mis,maxM:g.mx,elapsed:W.duration-g.t/10,grace:g.gr/10,panics:[],endT:0});
+  Object.assign(W,{game:{ph:'play',id:g.id,pl:g.pl||null},mistakes:g.mis,maxM:g.mx,elapsed:W.duration-g.t/10,grace:g.gr/10,panics:[],endT:0});
   g.mod.forEach((mi,i)=>{const a=makeAgent('npc',appearance(),NPC_MODELS[mi]||NPC_MODELS[0]);a.idx=i;a.puppet=true;a.x=g.npc[i*5]/10;a.z=g.npc[i*5+1]/10;a.heading=g.npc[i*5+2]/100;W.npcs.push(a)});
   N.myIndex=N.nr.peers().filter(p=>p.presence?.r==='c').findIndex(p=>p.sameTab);
-  spawnLocal(W.mode==='murder'?'x':W.netRole);show('hud');W.state='play';audio();lock();
+  spawnLocal(W.mode==='murder'?'x':W.netRole);
+  if(g.pl&&N.me&&!g.pl.includes(N.me)){const p=W.player;p.alive=false;p.deadT=99;p.mesh.visible=false;ring.visible=false;W.hiders=W.hiders.filter(x=>x!==p);specStart(true);toast('Partie en cours : tu la regardes en spectateur')}
+  show('hud');W.state='play';audio();lock();sendPresence();
 }
 // cartes proposées pour chaque mode (la première est celle par défaut)
 const mapFor=(mode,id)=>(MODE_MAPS[mode]||['city']).includes(id)?id:(MODE_MAPS[mode]||['city'])[0];
@@ -2894,7 +2942,7 @@ function netTick(dt){
 }
 function syncRemotes(peers){
   const N=W.net,seen=new Set();
-  for(const pe of peers){const pr=pe.presence;if(pe.sameTab||!pr?.p||pr.gid!==N.gid||!Array.isArray(pr.p))continue;seen.add(pe.peer);
+  for(const pe of peers){const pr=pe.presence;if(pe.sameTab||!pr?.p||pr.gid!==N.gid||!Array.isArray(pr.p)||(W.game?.pl&&!W.game.pl.includes(pe.peer)))continue;seen.add(pe.peer);
     let a=W.remotes.get(pe.peer);
     if(!a){const role=pr.r==='c'?'c':'h';
       a=makeAgent('remote',role==='c'?hunterAp():appearance(),role==='c'?HUNTER_MODELS[(pr.m|0)%2]:NPC_MODELS[(pr.m|0)%NPC_MODELS.length]);
@@ -3128,7 +3176,7 @@ function padTick(dt){const gps=navigator.getGamepads?navigator.getGamepads():[];
     if(W.mode==='prop'&&W.role==='c'&&p.alive&&SET.aim&&W.grace<=0&&(Math.abs(rx)+Math.abs(ry)+Math.abs(lx)+Math.abs(ly)>.05)){const t=aimTarget();
       if(t){tx*=.55;ty*=.55;const yT=Math.atan2(t.v.x,t.v.z),pT=clamp(Math.asin(-t.v.y/t.d)+.12,-.15,1.2);cam.yaw+=wrap(yT-cam.yaw)*Math.min(1,dt*2.2)*.6;cam.pitch+=(pT-cam.pitch)*Math.min(1,dt*1.6)*.35}}
     const sp=+SET.psens||1;cam.yaw-=tx*Math.abs(tx)*dt*3.2*sp;cam.pitch=clamp(cam.pitch+ty*Math.abs(ty)*dt*2.2*sp*(SET.inv?-1:1),-.15,1.2);
-    GP.trig=!!b[PAD.fire];for(const a in PAD){const i=PAD[a];if(a==='fire'){if(P(i))humanShoot();continue}if(a==='pause'){if(P(i))kev('keydown','Escape');continue}
+    GP.trig=!!b[PAD.fire];GP.ltrig=!!b[6];for(const a in PAD){const i=PAD[a];if(a==='fire'){if(P(i))humanShoot();continue}if(a==='pause'){if(P(i))kev('keydown','Escape');continue}
       const code=KB[a];if(P(i)){GP.held[code]=1;kev('keydown',code)}else if(Rl(i)&&GP.held[code]){delete GP.held[code];kev('keyup',code)}}}
   else{GP.trig=false;for(const k in GP.mv)setK(k,false);for(const c in GP.held)kev('keyup',c);GP.held={};
     if(!$('title').hidden){if(b.some((x,i)=>P(i)))leaveTitle();GP.prev=b;return}
@@ -3142,7 +3190,7 @@ function padTick(dt){const gps=navigator.getGamepads?navigator.getGamepads():[];
 /* ---------- Entrées ---------- */
 function lock(){try{const r=cv.requestPointerLock();r?.catch?.(()=>{})}catch(e){}}
 document.addEventListener('pointerlockchange',()=>{const l=document.pointerLockElement===cv;if(l)W.locked=true;else if(W.locked){W.locked=false;pause()}});
-cv.addEventListener('mousedown',e=>{if(W.state!=='play')return;if(WH.open){closeWheel();return}if(!document.pointerLockElement){lock();return}if(e.button===0){W.trig=true;humanShoot()}});
+cv.addEventListener('mousedown',e=>{if(W.state!=='play')return;if(WH.open){closeWheel();return}if(!document.pointerLockElement){lock();return}if(SPEC.on){if(e.button===0)specNext(1);else if(e.button===2)specNext(-1);return}if(e.button===0){W.trig=true;humanShoot()}});
 addEventListener('mouseup',e=>{if(e.button===0)W.trig=false});addEventListener('blur',()=>{W.trig=false});
 addEventListener('mousemove',e=>{if(W.state!=='play')return;if(WH.open)return;if(document.pointerLockElement===cv||(e.buttons&1)){cam.yaw-=e.movementX*.0025*SET.sens;cam.pitch=clamp(cam.pitch+e.movementY*.002*SET.sens*(SET.inv?-1:1),-.15,1.2)}});
 addEventListener('wheel',e=>{if(WH.open)return;cam.dist=clamp(cam.dist+e.deltaY*.004,2.5,9)},{passive:true});
@@ -3162,7 +3210,7 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==
     if(code==='KeyG'){W.posLock=!W.posLock;W.lockHintT=0;toast(W.posLock?'Objet figé : tu peux regarder autour sans bouger':'Objet libéré : tu peux te déplacer')}}
   else if(W.mode==='disguise'&&W.role!=='c'&&p.alive&&!e.repeat){
     if(code==='KeyX')copyLook();
-    if(code==='KeyR'){if(W.noiseN<=0)toast('Tu n\'as plus de bruits');else if(W.noiseCd>0)toast(`Bruit possible dans ${Math.ceil(W.noiseCd)} s`);else openWheel('noise',code)}
+    if(code==='KeyR'){if(W.tauntCd>0)toast(`Provocation possible dans ${Math.ceil(W.tauntCd)} s`);else openWheel('taunt',code)}
     if(code==='KeyE'&&!p.seat)p.emote=p.emote==='phone'?null:'phone';
     if(code==='KeyF'&&!p.seat){p.emote='wave';p.waveT=2.2}
     if(code==='KeyT'&&!p.seat)p.emote=/talk/.test(p.emote||'')?null:pick(['talk','talk2']);
@@ -3183,7 +3231,7 @@ function frame(now){requestAnimationFrame(frame);try{padTick(Math.min(.05,(now-l
   if(live&&W.player){W.time+=dt;
     if(auth){if(W.grace>0)W.grace-=dt;else W.elapsed+=dt}
     W.fire=Math.max(0,(W.fire||0)-dt);W.noiseCd=Math.max(0,W.noiseCd-dt);W.copyCd=Math.max(0,W.copyCd-dt);W.pings=W.pings.filter(q=>W.time-q.t<3);
-    if(W.mode==='prop'){W.propCd=Math.max(0,W.propCd-dt);W.tauntCd=Math.max(0,W.tauntCd-dt);const P=W.player;if(P.hider&&P.alive&&W.grace<=0){W.autoT-=dt;if(W.autoT<=0)doTaunt(true)}}
+    if(W.mode==='prop'||W.mode==='disguise'){W.propCd=Math.max(0,W.propCd-dt);W.tauntCd=Math.max(0,W.tauntCd-dt);const P=W.player;if(P.hider&&P.alive&&W.grace<=0){W.autoT-=dt;if(W.autoT<=0)doTaunt(true)}}
     updatePlayer(dt);
     for(const n of W.npcs)n.puppet?puppetStep(n,dt):(W.mode==='murder'&&murderBot(n,dt))||updateNPC(n,dt);
     for(const h of W.hunters)if(h.puppet){puppetStep(h,dt);updInd(h)}else updateHunter(h,dt);
@@ -3191,7 +3239,7 @@ function frame(now){requestAnimationFrame(frame);try{padTick(Math.min(.05,(now-l
     for(const b of W.bots)b.puppet?puppetStep(b,dt):updateBot(b,dt);
     physics();if(auth)W.panics=W.panics.filter(e=>W.time-e.t<6);
     if(W.mode==='murder')murderTick(dt);
-    updateCamera();if(W.camShot){camera.position.set(...W.camShot[0]);camera.lookAt(...W.camShot[1])}hud();if(++fr%3===0)drawMap();checkEnd(dt)}
+    specTick(dt);updateCamera();if(W.camShot){camera.position.set(...W.camShot[0]);camera.lookAt(...W.camShot[1])}hud();if(++fr%3===0)drawMap();checkEnd(dt)}
   else if(W.state==='menu'||W.state==='lobby'){W.time+=dt;for(const n of W.npcs)updateNPC(n,dt);physics();menuCamera()}
   else if(W.state==='end'){W.time+=dt;for(const n of W.npcs)n.puppet?puppetStep(n,dt):updateNPC(n,dt);for(const r of W.remotes.values())puppetStep(r,dt);physics();if(W.player)updateCamera()}
   for(const t of W.tracers){t.life-=dt;t.line.material.opacity=Math.max(0,t.life/.15);if(t.life<=0){scene.remove(t.line);t.line.geometry.dispose()}}
@@ -3207,7 +3255,7 @@ function frame(now){requestAnimationFrame(frame);try{padTick(Math.min(.05,(now-l
 const TIPS=[`Astuce : en Disguise, copie l'apparence d'un passant avec ${K('copy')}`,`Astuce : en Prop Hunt, ${K('freeze')} fige ton objet sur place`,'Astuce : en Murder, ramasse 5 indices pour obtenir un pistolet','Astuce : en Prop Hunt, tirer sur un faux objet coûte de la vie au chasseur','Astuce : règle la qualité graphique dans les paramètres','Astuce : change tes touches dans les paramètres'];
 let tipI=Math.random()*TIPS.length|0;const tipT=setInterval(()=>{const t=$('ltip');if(!t)return clearInterval(tipT);t.style.opacity=0;setTimeout(()=>{t.textContent=TIPS[tipI++%TIPS.length];t.style.opacity=1},300)},2600);$('ltip').textContent=TIPS[tipI++%TIPS.length];
 loadAssets().catch(e=>{console.warn('Personnages 3D indisponibles, retour aux formes simples',e);REAL=false}).finally(()=>{toMenu();show('title');const L=$('loading');L.classList.add('done');setTimeout(()=>L.remove(),600);clearInterval(tipT);const tl=$('tLogo');tl.classList.replace('idle','intro');setTimeout(()=>tl.classList.replace('intro','idle'),1300);$('startB').focus();requestAnimationFrame(frame)});
-window.__W=W;W.THREE=THREE;W.WT=WEAP_T;W.knifeMesh=knifeMesh;W.obbPush=obbPush;W.footOf=footOf;W.spawn=s=>{W.mode=W.mode||"prop";spawnWorldProps(s)};W.makeProp=makePropMesh;W.WEAP=WEAP;W.selectWeapon=selectWeapon;W.weapParts=weapParts;W.sndCalc=sndCalc;W.voiceVol=voiceVol;W.PT_BASE=PT_BASE;W.GP=GP;W.PAD=PAD;W.aimTarget=aimTarget;W.hpMax=hpMax;W.becomeProp=becomeProp;W.SRCS=SRCS;W.PT=PT;W.setProp=setProp;W.propLook=propLook;W.PROPS=PROPS;W.finish=finish;W.busyShow=busyShow;W.busyHide=busyHide;W.WH=WH;W.openWheel=openWheel;W.whSel=whSel;W.whGo=whGo;W.SFXB=SFXB;W.mus=()=>MUS;W.hearAt=hearAt;W.SET=SET;W.keys=keys;W.pathTo=pathTo;W.legPath=legPath;W.colliders=colliders;W.POIS=POIS;W.groundAt=groundAt;W.setMap=setMap;W.MAPS=MAPS;W.vc=VC;W.MU=MU;W.cam=cam;W.canSee=canSee;W.sim=n=>{for(let i=0;i<n;i++){W.time+=.05;W.npcs.forEach(a=>updateNPC(a,.05));physics()}};window.__start=start;W.humanShoot=humanShoot;W.camera=camera;W.aimPose=aimPose;W.animate=animate;W.hostState=hostState;W.setLook=setLook;W.lookTarget=lookTarget;W.copyLook=copyLook;W.throwNoise=throwNoise;W.SET=SET;W.PROPS=PROPS;W.PT=PT;W.becomeProp=becomeProp;W.propLook=propLook;W.doTaunt=doTaunt;W.setProp=setProp;W.MU=MU;W.myRec=myRec;W.byPid=byPid;W.pidOf=pidOf;W.participants=participants;W.murderPick=murderPick;W.stabTarget=stabTarget;
+window.__W=W;W.THREE=THREE;W.SPEC=SPEC;W.propHL=propHL;W.propLook=propLook;W.HL=HL;W.hiderDown=hiderDown;W.specNext=specNext;W.VC=VC;W.doTaunt=doTaunt;W.WT=WEAP_T;W.knifeMesh=knifeMesh;W.obbPush=obbPush;W.footOf=footOf;W.spawn=s=>{W.mode=W.mode||"prop";spawnWorldProps(s)};W.makeProp=makePropMesh;W.WEAP=WEAP;W.selectWeapon=selectWeapon;W.weapParts=weapParts;W.sndCalc=sndCalc;W.voiceVol=voiceVol;W.PT_BASE=PT_BASE;W.GP=GP;W.PAD=PAD;W.aimTarget=aimTarget;W.hpMax=hpMax;W.becomeProp=becomeProp;W.SRCS=SRCS;W.PT=PT;W.setProp=setProp;W.propLook=propLook;W.PROPS=PROPS;W.finish=finish;W.busyShow=busyShow;W.busyHide=busyHide;W.WH=WH;W.openWheel=openWheel;W.whSel=whSel;W.whGo=whGo;W.SFXB=SFXB;W.mus=()=>MUS;W.hearAt=hearAt;W.SET=SET;W.keys=keys;W.pathTo=pathTo;W.legPath=legPath;W.colliders=colliders;W.POIS=POIS;W.groundAt=groundAt;W.setMap=setMap;W.MAPS=MAPS;W.vc=VC;W.MU=MU;W.cam=cam;W.canSee=canSee;W.sim=n=>{for(let i=0;i<n;i++){W.time+=.05;W.npcs.forEach(a=>updateNPC(a,.05));physics()}};window.__start=start;W.humanShoot=humanShoot;W.camera=camera;W.aimPose=aimPose;W.animate=animate;W.hostState=hostState;W.setLook=setLook;W.lookTarget=lookTarget;W.copyLook=copyLook;W.throwNoise=throwNoise;W.SET=SET;W.PROPS=PROPS;W.PT=PT;W.becomeProp=becomeProp;W.propLook=propLook;W.doTaunt=doTaunt;W.setProp=setProp;W.MU=MU;W.myRec=myRec;W.byPid=byPid;W.pidOf=pidOf;W.participants=participants;W.murderPick=murderPick;W.stabTarget=stabTarget;
 }
 </script>
 </body>
