@@ -77,7 +77,7 @@ const server = http.createServer((req, res) => {
   }
   if (p === '/') p = '/index.html';
   const rel = p.slice(1);
-  const ok = PUBLIC.has(rel) || (/^(avatars|logos|audio|audio\/sfx|models\/weapons|models\/props|textures)\/[\w.-]+$/.test(rel));
+  const ok = PUBLIC.has(rel) || (/^(avatars|logos|audio|audio\/sfx|models\/weapons)\/[\w.-]+$/.test(rel));
   const file = path.join(ROOT, rel);
   if (!ok || !file.startsWith(ROOT)) { res.writeHead(404); return res.end('Introuvable'); }
   fs.stat(file, (err, st) => {
@@ -85,7 +85,7 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, {
       'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream',
       'Content-Length': st.size,
-      'Cache-Control': /^(avatars|logos|audio|models|textures)\//.test(rel) ? 'public, max-age=604800' : 'no-cache',
+      'Cache-Control': /^(avatars|logos|audio|models)\//.test(rel) ? 'public, max-age=604800' : 'no-cache',
     });
     fs.createReadStream(file).pipe(res);
   });

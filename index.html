@@ -513,7 +513,7 @@ kbd{align-self:start;background:color-mix(in srgb,var(--sc,var(--vio)) 30%,trans
       <label class="row">Sensibilité de la manette<input type="range" id="sPsens" min="0.3" max="2.5" step="0.1"><output id="oPsens"></output></label>
       <label class="row">Aide à la visée (Prop Hunt)<input type="checkbox" id="sAim"></label>
       <button class="btn ghost" id="padReset" type="button">Boutons par défaut</button></section>
-    <section><h3>À propos</h3><p class="about">Personnages et animations : Microsoft Rocketbox, licence MIT. Armes : Quaternius, Toon Shooter Game Kit (CC0). Textures et meubles réalistes : Poly Haven (CC0).</p></section>
+    <section><h3>À propos</h3><p class="about">Personnages et animations : Microsoft Rocketbox, licence MIT. Armes : Quaternius, Toon Shooter Game Kit (CC0).</p></section>
   </div>
 </div>
 
@@ -601,7 +601,6 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 {
 const $=id=>document.getElementById(id);
 const rand=(a,b)=>a+Math.random()*(b-a), pick=a=>a[Math.random()*a.length|0];
@@ -659,39 +658,6 @@ sun.position.set(40,60,25);sun.castShadow=true;
 Object.assign(sun.shadow.camera,{left:-60,right:60,top:60,bottom:-60,near:1,far:160});
 sun.shadow.mapSize.set(Q0.map,Q0.map);sun.shadow.bias=-.0005;sun.shadow.normalBias=.02;
 scene.add(sun);
-// réalisme : reflets d'environnement et textures photo (Poly Haven, CC0). Basse qualité : couleurs seules, sans relief
-{const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.32;pm.dispose()}
-const PBR={},PBR_SRC=new Map(),PMOD={};
-const PMOD_SPEC={chair:{f:'dining_chair_02'},armchair:{f:'ArmChair_01'},sofa:{f:'Sofa_01'},table:{f:'WoodenTable_01',fill:1},roundTable:{f:'round_wooden_table_01'},plant:{f:'potted_plant_04'},bench:{f:'painted_wooden_bench'},
-  barrel:{f:'wine_barrel_01'},crate:{f:'wooden_crate_01',fill:1},nightstand:{f:'ClassicNightstand_01'},wardrobe:{f:'GothicCabinet_01'},bed:{f:'GothicBed_01',fill:1},clock:{f:'vintage_grandfather_clock_01'},stool:{f:'wooden_stool_01'},
-  jerrican:{f:'metal_jerrycan'},carton:{f:'cardboard_box_01',fill:1},vase:{f:'antique_ceramic_vase_01'},livres:{f:'book_encyclopedia_set_01'},coffre:{f:'treasure_chest'},bougeoir:{f:'brass_candleholders'},sac:{f:'trashbag'}};
-// objets de Prop Hunt / Disguise qui prennent un modèle réaliste
-const PT_MOD={caisse:'crate',tonneau:'barrel',pot:'plant',chaise:'chair',fauteuil:'armchair',horloge:'clock',jerrican:'jerrican',carton:'carton',vase:'vase',livres:'livres',coffre:'coffre',bougeoir:'bougeoir',sac:'sac'};
-// modèle chargé → maillages à plat (positions en flottants, pour pouvoir les fusionner), centré, posé au sol
-function propPrep(sc,ry){const w=new THREE.Group();sc.rotation.y=ry;w.add(sc);w.updateMatrixWorld(true);const out=new THREE.Group();
-  sc.traverse(o=>{if(!o.isMesh)return;const g=new THREE.BufferGeometry();for(const a of['position','normal','uv']){const A=o.geometry.attributes[a];if(!A)continue;const n=A.itemSize,arr=new Float32Array(A.count*n);
-      for(let i=0;i<A.count;i++)for(let j=0;j<n;j++)arr[i*n+j]=A.getComponent(i,j);g.setAttribute(a,new THREE.BufferAttribute(arr,n))}
-    if(o.geometry.index)g.setIndex(o.geometry.index.clone());g.applyMatrix4(o.matrixWorld);if(!g.attributes.normal)g.computeVertexNormals();
-    const m=new THREE.Mesh(g,o.material);m.castShadow=m.receiveShadow=true;out.add(m)});
-  const b=new THREE.Box3().setFromObject(out),c=b.getCenter(new THREE.Vector3());for(const m of out.children)m.geometry.translate(-c.x,-b.min.y,-c.z);out.userData.sz=b.getSize(new THREE.Vector3());return out}
-// remplace l'aspect d'un meuble dessiné par le modèle, à sa taille (collisions et places assises inchangées)
-function propSwap(g,k){const T=PMOD[k];if(!T)return;const p=g.position.clone(),r=g.rotation.y;g.position.set(0,0,0);g.rotation.y=0;g.updateMatrixWorld(true);
-  const b=new THREE.Box3().setFromObject(g);g.position.copy(p);g.rotation.y=r;if(b.isEmpty())return;const sz=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3()),ms=T.userData.sz,m=T.clone();
-  if(PMOD_SPEC[k].fill)m.scale.set(sz.x/ms.x,sz.y/ms.y,sz.z/ms.z);else m.scale.setScalar(Math.min(sz.y/ms.y,1.15*sz.x/ms.x,1.15*sz.z/ms.z));
-  m.position.set(c.x,b.min.y,c.z);m.userData.ps=k;for(const o of[...g.children])g.remove(o);g.add(m)}
-{const L=new THREE.TextureLoader(),lo=Q0===QP.low,an=Math.min(8,renderer.capabilities.getMaxAnisotropy()),jobs=[];
- for(const[n,k]of Object.entries({grass:'dnr',gravel:'dnr',parquet:'dnr',tiles:'dnr',marble:'dnr',paving:'dnr',carpet:'nr',fabric:'nr',plaster:'nr'}))for(const c of k){if(lo&&c!=='d')continue;
-  jobs.push(L.loadAsync('textures/'+n+'_'+{d:'diff',n:'nor',r:'rough'}[c]+'.webp').then(t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=an;if(c==='d')t.colorSpace=THREE.SRGBColorSpace;(PBR[n]||(PBR[n]={}))[c]=t}).catch(()=>{}))}
- // meubles réalistes (Poly Haven, CC0), en qualité moyenne et haute
- if(!lo){const GL=new GLTFLoader();GL.setMeshoptDecoder(MeshoptDecoder);for(const[k,sp]of Object.entries(PMOD_SPEC))jobs.push(GL.loadAsync('models/props/'+sp.f+'.glb').then(g=>{PMOD[k]=propPrep(g.scene,sp.ry||0)}).catch(()=>{}))}
- await Promise.all(jobs)}
-const pbrTag=(t,n,f=1,tint='#fff')=>{PBR_SRC.set(t.source,[n,f,tint]);return t};
-const pbrClone=(t,rep,off)=>{const c=t.clone();c.repeat.copy(rep);if(off)c.offset.copy(off);c.needsUpdate=true;return c};
-// remplace une texture dessinée par sa version photo (même échelle × f), avec relief et rugosité
-function pbrApply(m){if(!m||m.userData.pbr)return;m.userData.pbr=1;const e=m.map&&PBR_SRC.get(m.map.source);if(!e)return;const P=PBR[e[0]];if(!P)return;
-  const rep=m.map.repeat.clone().multiplyScalar(e[1]),off=m.map.offset;if(P.d){m.map=pbrClone(P.d,rep,off);m.color.set(e[2])}if(P.n)m.normalMap=pbrClone(P.n,rep,off);if(P.r){m.roughnessMap=pbrClone(P.r,rep,off);m.roughness=1}m.needsUpdate=true}
-function pbrScene(root){root.traverse(o=>{if(o.isMesh)for(const m of[].concat(o.material))pbrApply(m)})}
-const pbrNormal=(n,t,f=1)=>PBR[n]?.n?pbrClone(PBR[n].n,t?t.repeat.clone().multiplyScalar(f):new THREE.Vector2(f,f)):null;
 addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()});
 
 /* ---------- Matériaux et géométries partagés ---------- */
@@ -707,7 +673,7 @@ function mesh(geo,m,x,y,z,parent=scene){const o=new THREE.Mesh(geo,m);o.position
 const _cityN0=scene.children.length; // tout ce qui suit jusqu'aux cartes appartient à la ville
 // sol pavé
 const paving=canvasTex(256,(g,s)=>{g.fillStyle='#9d9384';g.fillRect(0,0,s,s);const n=4,t=s/n;for(let i=0;i<n;i++)for(let j=0;j<n;j++){const v=rand(-10,10)|0;g.fillStyle=`rgb(${190+v},${180+v},${166+v})`;g.fillRect(i*t+2,j*t+2,t-4,t-4)}},50);
-pbrTag(paving,'paving',2);const ground=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({map:paving,roughness:.95}));pbrApply(ground.material);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({map:paving,roughness:.95}));
 ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
 
 const facadeCache={};
@@ -818,8 +784,8 @@ const plasterTex=c=>txc('p'+c,128,(g,s)=>{g.fillStyle=c;g.fillRect(0,0,s,s);nois
 const marbleTex=(c='#efebe4',v='#9a948c')=>txc('m'+c+v,256,(g,s)=>{g.fillStyle=c;g.fillRect(0,0,s,s);noise(g,s,900,.05);
   for(let i=0;i<9;i++){g.strokeStyle=v;g.globalAlpha=.12+Math.random()*.25;g.lineWidth=.5+Math.random()*1.6;g.beginPath();let x=Math.random()*s,y=0;g.moveTo(x,y);while(y<s){x+=(Math.random()-.5)*26;y+=10+Math.random()*16;g.lineTo(x,y)}g.stroke()}g.globalAlpha=1});
 const W_=(c,r=.62)=>MTC.get('w'+c+r)||(MTC.set('w'+c+r,new THREE.MeshStandardMaterial({map:grainTex(c),roughness:r})),MTC.get('w'+c+r));  // bois
-const F_=c=>MTC.get('f'+c)||(MTC.set('f'+c,(()=>{const t=fabricTex(c);return new THREE.MeshStandardMaterial({map:t,roughness:.95,normalMap:pbrNormal('fabric',t,2)})})()),MTC.get('f'+c));          // tissu
-const P_=c=>MTC.get('p'+c)||(MTC.set('p'+c,(()=>{const t=plasterTex(c);return new THREE.MeshStandardMaterial({map:t,roughness:.92,normalMap:pbrNormal('plaster',t)})})()),MTC.get('p'+c));        // plâtre
+const F_=c=>MTC.get('f'+c)||(MTC.set('f'+c,new THREE.MeshStandardMaterial({map:fabricTex(c),roughness:.95})),MTC.get('f'+c));          // tissu
+const P_=c=>MTC.get('p'+c)||(MTC.set('p'+c,new THREE.MeshStandardMaterial({map:plasterTex(c),roughness:.92})),MTC.get('p'+c));        // plâtre
 const S_=(c,mt=.75,r=.3)=>MTC.get('s'+c+mt+r)||(MTC.set('s'+c+mt+r,new THREE.MeshStandardMaterial({color:c,metalness:mt,roughness:r})),MTC.get('s'+c+mt+r)); // métal, vernis
 const E_=(c,i=1)=>MTC.get('e'+c+i)||(MTC.set('e'+c+i,new THREE.MeshStandardMaterial({color:'#fff8e8',emissive:c,emissiveIntensity:i})),MTC.get('e'+c+i));  // lumière
 const G_=(o=.3)=>MTC.get('g'+o)||(MTC.set('g'+o,new THREE.MeshStandardMaterial({color:'#cfe8f2',transparent:true,opacity:o,roughness:.05,metalness:.2,depthWrite:false})),MTC.get('g'+o));
@@ -838,7 +804,7 @@ const cyl=(a,b,h,n=14)=>geo(`c${a},${b},${h},${n}`,()=>new THREE.CylinderGeometr
 const sph=(r,n=10)=>geo(`s${r},${n}`,()=>new THREE.SphereGeometry(r,n,Math.max(6,n*.7|0)));
 
 /* Les décors immobiles d'une carte sont fusionnés par matière : des centaines de meubles, mais peu d'objets à dessiner pour la carte graphique */
-function mergeStatic(M){pbrScene(M.g);M.g.updateMatrixWorld(true);furnTemplates(M);const keep=new Set(M.solid),B=new Map();
+function mergeStatic(M){M.g.updateMatrixWorld(true);furnTemplates(M);const keep=new Set(M.solid),B=new Map();
   M.g.traverse(o=>{if(!o.isMesh||keep.has(o)||Array.isArray(o.material)||o.material.transparent||o.userData.keep)return;const g=o.geometry;
     const k=o.material.uuid+'|'+(o.castShadow?1:0)+'|'+(g.index?1:0)+'|'+(g.attributes.uv?1:0);(B.get(k)||B.set(k,[]).get(k)).push(o)});
   for(const L of B.values()){if(L.length<2)continue;
@@ -964,9 +930,8 @@ function mapKit(M){
   const bench=(x,z,r)=>F.bench(x,z,r*Math.PI/2);
   const tree=(x,z,s)=>F.tree(x,z,s);
   // chaque meuble posé est retenu (Prop Hunt : on peut se transformer en n'importe quel meuble du décor)
-  M.furn=M.furn||[];const capt=(name,f,k)=>function(){if(FST.length&&k)return f.apply(this,arguments);const gs=[];FST.push(gs);try{return f.apply(this,arguments)}finally{FST.pop();
-    if(gs.length){if(k&&PMOD[k]&&gs.length===1&&!(k==='barrel'&&arguments[3]))propSwap(gs[0],k);M.furn.push({name,gs})}}};
-  for(const k in F){if(FURN_N[k])F[k]=capt(FURN_N[k],F[k],k)}
+  M.furn=M.furn||[];const capt=(name,f)=>function(){const gs=[];FST.push(gs);try{return f.apply(this,arguments)}finally{FST.pop();if(gs.length)M.furn.push({name,gs})}};
+  for(const k in F){if(FURN_N[k])F[k]=capt(FURN_N[k],F[k])}
   return{add,col,box,deco,floor,wall,tex,bench,tree,stairs,grp,P,fcol,F,capt}}
 
 /* textures de mobilier partagées (dessinées au premier besoin) */
@@ -1022,7 +987,6 @@ function buildManor(){furnitureMats();
       for(let i=0;i<3000;i++){g.fillStyle=`rgba(0,0,0,${R()*.08})`;g.fillRect(R()*s,R()*s,1,1)}for(let x=0;x<s;x+=6){g.fillStyle='#e8dcc0';g.fillRect(x,0,2,6);g.fillRect(x,s-6,2,6)}}),
     hedge:canvasTex(128,(g,s)=>{g.fillStyle='#355d2a';g.fillRect(0,0,s,s);for(let i=0;i<900;i++){g.fillStyle=['#2b4e22','#4a7a38','#5c8f45','#3f6b30'][R()*4|0];g.beginPath();g.ellipse(R()*s,R()*s,2+R()*3,1.5+R()*2,R()*3,0,7);g.fill()}},1),
     tiles:canvasTex(128,(g,s)=>{for(let i=0;i<8;i++)for(let j=0;j<8;j++){const v=R()*10|0;g.fillStyle=`rgb(${236+v/2},${238+v/2},${240})`;g.fillRect(i*16,j*16,16,16)}g.fillStyle='rgba(120,130,140,.35)';for(let i=0;i<=8;i++){g.fillRect(i*16,0,1,s);g.fillRect(0,i*16,s,1)}})};
-  pbrTag(T.grass,'grass',1,'#9ccf6a');pbrTag(T.gravel,'gravel',2);pbrTag(T.parquet,'parquet',2);pbrTag(T.marble,'tiles');
   const m=c=>mat(c),MT={stone:new THREE.MeshStandardMaterial({map:tex(T.stone,4,2),roughness:.95}),inwin:new THREE.MeshStandardMaterial({map:tex(T.inwin,4,2),roughness:.9}),
     paper:new THREE.MeshStandardMaterial({map:tex(T.paper,3,1),roughness:.9}),paper2:new THREE.MeshStandardMaterial({map:tex(T.paper2,3,1),roughness:.9}),
     wood:W_('#5a3a22'),dark:W_('#3a2414'),brass:S_('#c9a45a',.7,.3),white:P_('#ece6da'),trim:P_('#f4efe6'),
@@ -1208,7 +1172,7 @@ function buildMall(){furnitureMats();
   // sol en grandes dalles de pierre polie, veinées
   const tiles=canvasTex(256,(g,s)=>{for(let i=0;i<2;i++)for(let j=0;j<2;j++){const v=R()*8|0;g.fillStyle=(i+j)%2?`rgb(${226+v},${221+v},${211+v})`:`rgb(${236+v},${232+v},${224+v})`;g.fillRect(i*128,j*128,128,128)}
     for(let i=0;i<10;i++){g.strokeStyle=`rgba(150,140,125,${.1+R()*.2})`;g.lineWidth=.5+R();g.beginPath();let x=R()*s,y=0;g.moveTo(x,y);while(y<s){x+=(R()-.5)*30;y+=12;g.lineTo(x,y)}g.stroke()}
-    g.fillStyle='rgba(0,0,0,.14)';g.fillRect(0,0,s,1.5);g.fillRect(0,0,1.5,s);g.fillRect(0,128,s,1.5);g.fillRect(128,0,1.5,s)},20);pbrTag(tiles,'marble');
+    g.fillStyle='rgba(0,0,0,.14)';g.fillRect(0,0,s,1.5);g.fillRect(0,0,1.5,s);g.fillRect(0,128,s,1.5);g.fillRect(128,0,1.5,s)},20);
   const floorM=new THREE.MeshStandardMaterial({map:tiles,roughness:.18,metalness:.05});floor(0,0,80,80,floorM,0);
   floor(0,0,22,22,new THREE.MeshStandardMaterial({map:tex(marbleTex('#cfc4b2','#8a7f6e'),4,4),roughness:.2}),.015);
   /* -- Boutiques : 4 côtés, 2 niveaux. Façade à u (le long de la vitrine) / v (vers le fond) -- */
@@ -1345,7 +1309,7 @@ function officeTex(){return{
     const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t})(),
   city:txc('ofcity',256,(g,s)=>{g.fillStyle='#5d6b78';g.fillRect(0,0,s,s);for(let y=4;y<s;y+=16)for(let x=4;x<s;x+=12){const on=Math.random();g.fillStyle=on<.25?'#ffe7a8':on<.6?'#8fb0c8':'#33404c';g.fillRect(x,y,8,10)}})}}
 
-function buildOffice(){furnitureMats();const T=officeTex();pbrTag(T.carpet,'carpet');const H=3.2,E=26;
+function buildOffice(){furnitureMats();const T=officeTex(),H=3.2,E=26;
   const M=mkMap({id:'office',name:'Bureau',bound:27,corners:[[-23,-23],[23,23],[23,-23],[-23,23]],
     lamps:[[-15,2.9,-16],[15,2.9,-16],[0,2.9,-12],[-19,2.9,0],[19,2.9,-4],[0,2.9,16],[-18,2.9,20],[18,2.9,20]],
     anchors:[[-20,-13],[-12,-20],[0,-14],[12,-20],[20,-13],[-22,-23],[22,-23],[-20,0],[-9,0],[9,0],[20,4],[20,-4],[0,11],[-14,11],[14,11],[0,18],[-22,20],[-14,20],[18,20],[23,23],[-6,-7],[6,7],[-7,6],[7,-6]],
@@ -2136,7 +2100,7 @@ PT.push(
  {id:'canape',name:'Canapé',all:1,sz:'l',r:.95,h:.9,w:1,b(g){const f=mat('#2f4a6a'),f2=mat('#3a5a80');mesh(new THREE.BoxGeometry(2,.36,.9),f,0,.3,0,g);mesh(new THREE.BoxGeometry(2,.5,.22),f,0,.72,-.34,g);for(const s of[-1,1])mesh(new THREE.BoxGeometry(.22,.56,.92),f,s*.89,.46,0,g);
    for(const s of[-1,1]){mesh(new THREE.BoxGeometry(.76,.16,.68),f2,s*.39,.55,.07,g);mesh(new THREE.BoxGeometry(.74,.42,.16),f2,s*.39,.82,-.19,g)}}});
 const TPL=[];
-function makePropMesh(ti){if(!TPL[ti]){const g=new THREE.Group();PT[ti].b(g);const k=!PT[ti].furn&&PT_MOD[PT[ti].id];if(k&&PMOD[k])propSwap(g,k);TPL[ti]=g}const o=TPL[ti].clone();o.userData={};return o}
+function makePropMesh(ti){if(!TPL[ti]){const g=new THREE.Group();PT[ti].b(g);TPL[ti]=g}const o=TPL[ti].clone();o.userData={};return o}
 const PROPS={objs:[],base:-1};
 function clearWorldProps(){if(MAP)MAP._nav=null;for(const q of PROPS.objs)scene.remove(q.o);if(PROPS.base>=0)colliders.length=PROPS.base;PROPS.base=-1;PROPS.objs=[]}
 // le décor d'objets est tiré d'une graine partagée : tout le monde voit les mêmes objets aux mêmes places
