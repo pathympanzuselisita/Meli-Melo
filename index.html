@@ -530,7 +530,7 @@ kbd{align-self:start;background:color-mix(in srgb,var(--sc,var(--vio)) 30%,trans
       <div class="team th"><div class="thead"><b id="thH">Cachés</b><small id="nH">0 joueur</small></div><ul id="listH"></ul><button class="btn" id="joinH">Rejoindre les cachés</button></div>
       <div class="team tc" id="teamC"><div class="thead"><b>Chasseurs</b><small id="nC">0 joueur</small></div><ul id="listC"></ul><button class="btn" id="joinC">Rejoindre les chasseurs</button></div>
     </div>
-    <div class="lvc" id="lvc" hidden><button class="btn" id="vcB" type="button">🎙️ Activer le micro</button><span id="vcN">Chat vocal de proximité : plus tu es près d'un joueur, plus tu l'entends. Mets un casque pour éviter l'écho.</span><i id="vcL"></i></div>
+    <div class="lvc" id="lvc" hidden><button class="btn" id="vcB" type="button">🎙️ Activer le micro</button><span id="vcN">Chat vocal : tout le monde s'entend dans le salon ; en partie, seulement en Murder (plus tu es près d'un joueur, plus tu l'entends). Mets un casque pour éviter l'écho.</span><i id="vcL"></i></div>
     <div class="lfoot"><button class="cta" id="launch">Lancer la partie</button><span id="wait" class="note">En attente de l'hôte…</span></div>
     <div class="lfr" id="lfr" hidden><b>Inviter des amis PGU</b><div id="lfrList"></div></div>
     <p class="note" id="lnote">Donne le code à tes amis. Il faut au moins un caché et un chasseur pour lancer la partie.</p>
@@ -2988,10 +2988,11 @@ const SELF_HOST=!window.claude?.use&&!/[?&]mock/.test(location.search)&&location
   NET.room=r;for(const id of['create','joinB','code']){$(id).classList.remove('btnskel');if(r)$(id).classList.add('handoff')}$('create').disabled=$('joinB').disabled=!r;$('netDot').classList.toggle('on',!!r);
   $('onote').hidden=!!r;if(!r)$('onote').textContent='Le jeu en ligne est indisponible pour le moment. Réessaie dans un instant.';setTimeout(hubStart,0)})();
 const lmsg=t=>$('lmsg').textContent=t;
-/* ---------- Chat vocal de proximité (Murder uniquement) ----------
+/* ---------- Chat vocal : salon et parties de Murder (pas en Disguise ni en Prop Hunt) ----------
    Connexions WebRTC directes entre joueurs du salon (le serveur ne relaie que la mise en relation).
    Le volume de chaque voix dépend de la distance entre les personnages ; les morts ne parlent plus. */
-const VC={want:false,on:false,stream:null,pcs:new Map(),room:null,an:null,buf:null,ok:()=>!!(W.net&&W.net.nr.signal)};
+// en partie, la voix n'existe qu'en Murder (Disguise et Prop Hunt : pas de chat vocal) ; dans le salon tout le monde se parle
+const VC={want:false,on:false,stream:null,pcs:new Map(),room:null,an:null,buf:null,ok:()=>!!(W.net&&W.net.nr.signal)&&(W.state==='lobby'||W.mode==='murder')};
 let ICE=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}];
 // relais Metered (TURN) fourni par le serveur du jeu : la voix passe aussi derrière les réseaux fermés
 function iceLoad(){fetch('/ice',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(l=>{if(Array.isArray(l)&&l.length)ICE=l}).catch(()=>{})}
