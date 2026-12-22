@@ -767,7 +767,7 @@ const CITY={id:'city',name:'Ville',bound:40,g:new THREE.Group(),coll:colliders.s
   props:['caisse','tonneau','poubelle','plot','carton','pot','chaise','jerrican','sac','pneus','glaciere']};
 for(const o of scene.children.slice(_cityN0))CITY.g.add(o);scene.add(CITY.g);
 const MAPS={city:CITY,manor:null,mall:null,office:null,factory:null,casino:null};
-const MAP_INFO={city:{name:'Ville',sub:'Place de marché à ciel ouvert'},manor:{name:'Manoir',sub:'Trois niveaux et un grand jardin'},mall:{name:'Centre commercial',sub:'Deux niveaux, escalators et boutiques'},casino:{name:'Casino Baltrou',sub:'Au bord du lac, inspiré d’Enghien-les-Bains'},factory:{name:'Usine',sub:'Chaîne de montage, quai et entrepôt'},office:{name:'Bureau',sub:'Un étage de tour dont on fait le tour'}};
+const MAP_INFO={city:{name:'Ville',sub:'Place de marché à ciel ouvert'},manor:{name:'Manoir',sub:'Trois niveaux et un grand jardin'},mall:{name:'Centre commercial',sub:'Deux niveaux, escalators et boutiques'},casino:{name:'Casino',sub:'Au bord du lac, inspiré d’Enghien-les-Bains'},factory:{name:'Usine',sub:'Chaîne de montage, quai et entrepôt'},office:{name:'Bureau',sub:'Un étage de tour dont on fait le tour'}};
 const MODE_MAPS={disguise:['mall','city','manor','office','factory','casino'],prop:['manor','mall','office','factory','casino'],murder:['manor','mall','office','factory','casino']};
 let MAP=CITY;
 function mkMap(o){return Object.assign({g:new THREE.Group(),coll:[],solid:[],pois:[],seats:[],lamps:[],anchors:[],corners:[],props:null},o)}
@@ -1550,7 +1550,7 @@ function casinoTex(){return{
     g.fillStyle=B[1];g.font='bold 18px Arial';g.textAlign='center';g.fillText(['JACKPOT','FORTUNE','GOLD 777','LUCKY'][v],s/2,20);const sy=['7','🍒','💎','🔔','⭐','🍋'];g.font='30px Arial';
     for(let i=0;i<3;i++){g.fillStyle='#f4f1ea';g.fillRect(8+i*39,34,36,52);g.fillStyle='#111';g.fillText(sy[(v*2+i*(v+1))%6],26+i*39,72)}g.fillStyle=B[1];g.fillRect(8,96,112,4);g.font='bold 14px Arial';g.fillText('MISE  ·  CRÉDIT',s/2,120)}))}}
 function buildCasino(){furnitureMats();const T=casinoTex(),H=5.5;
-  const M=mkMap({id:'casino',name:'Casino Baltrou',bound:31,corners:[[-28,-20],[28,-20],[-27,13],[4,13]],
+  const M=mkMap({id:'casino',name:'Casino',bound:31,corners:[[-28,-20],[28,-20],[-27,13],[4,13]],
     lamps:[[-15,5,-8],[-15,5,4],[0,5,-3],[0,5,6],[15,5,-8],[15,5,4],[0,5,-11],[-20,4,13],[0,4,13],[-20,4,-22],[20,4,-22],[0,4,-22]],
     anchors:[[-23,-13],[-23,8],[-8,-13],[-8,8],[-15,-8.5],[-15,1.5],[-4.5,-6.5],[4.5,-6.5],[-5,8],[5,8],[-4,-12],[4,-12],[8,-12.5],[22,-12.5],[22,-4],[10,-4],[8,0],[22,0],[8,8],[17,12],
       [-28,12],[-12,14.5],[6,14.5],[-28,-12],[28,-12],[-18,-18],[18,-18]],
