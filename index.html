@@ -418,8 +418,8 @@ kbd{align-self:start;background:color-mix(in srgb,var(--sc,var(--vio)) 30%,trans
 #wheel header{padding:14px 16px 8px;display:grid;gap:3px}
 #wheel header small{font:700 11px/1 var(--f2,system-ui);letter-spacing:.18em;text-transform:uppercase;color:var(--yel)}
 #wheel header b{font:800 20px/1.1 var(--f2,system-ui);text-transform:uppercase;color:#fff}
-#whList{overflow:auto;padding:4px 8px;display:grid;gap:3px}
-#wheel .wi{display:grid;grid-template-columns:26px 1fr;align-items:center;gap:10px;padding:7px 10px;border-radius:9px;color:#fff;cursor:pointer;font:600 14px/1.2 var(--f1,system-ui);border:1px solid transparent;transition:background .1s,transform .1s}
+#whList{overflow:auto;min-height:0;flex:1 1 auto;padding:4px 8px;display:grid;gap:2px}
+#wheel .wi{display:grid;grid-template-columns:26px 1fr;align-items:center;gap:10px;padding:5px 10px;border-radius:9px;color:#fff;cursor:pointer;font:600 14px/1.2 var(--f1,system-ui);border:1px solid transparent;transition:background .1s,transform .1s}
 #wheel .wi i{font-style:normal;font-size:18px;text-align:center}
 #wheel .wi kbd{font:700 11px/1 var(--f2,system-ui);color:var(--dim);border:1px solid var(--line);border-radius:5px;padding:3px 6px}
 #wheel .wi:hover,#wheel .wi.sel{background:var(--fun);color:#1a1238;transform:translateX(-4px)}
@@ -1976,7 +1976,7 @@ function copyLook(){const p=W.player;if(!p.hider||!p.alive)return;
   setLook(p,t.mi,t.ap);W.copyCd=10;toast('Apparence copiée : attention aux chasseurs qui regardent');
   if(!W.net||W.net.host)seenChanging(p)}
 // roue des bruitages (Disguise : bruit, Prop Hunt : provocation)
-const SFX_ICON={getout:'🚪',godzilla:'🦖',eyeofrah:'👁️',msn:'💬',regularshow:'📺',knee:'🦵',minecraft:'⛏️',pokemon:'🧱',whatsapp:'📱',tiktok:'🎵',alien:'👽',nfl:'🏈'};
+const SFX_ICON={getout:'🚪',godzilla:'🦖',eyeofrah:'👁️',msn:'💬',regularshow:'📺',knee:'🦵',minecraft:'⛏️',pokemon:'🧱',whatsapp:'📱',tiktok:'🎵',alien:'👽',nfl:'🏈',cestvrai:'✨',ragebait:'😤'};
 const WH={open:false,sel:-1,kind:null,code:null,last:-1,built:false};
 function buildWheel(){const w=$('whList');WH.built=true;SFX_NAMES.forEach((n,i)=>{const d=document.createElement('div');d.className='wi';
   d.innerHTML=`<i>${SFX_ICON[n]}</i><span>${SFX_LABEL[n]}</span>`;
@@ -2012,10 +2012,10 @@ function noiseAt(x,z,ty,src,auth,y){playNoise(x,z,ty,y??src?.y);if(src===W.playe
 
 /* ---------- Mode Prop Hunt : les cachés deviennent des objets du décor ---------- */
 const MODES={disguise:{name:'Disguise',dur:180,grace:6},prop:{name:'Prop Hunt',dur:240,grace:30}};
-const SFX_NAMES=['getout','godzilla','eyeofrah','msn','regularshow','knee','minecraft','pokemon','whatsapp','tiktok','alien','nfl'];
-const SFX_LABEL={getout:'Get Out!',godzilla:'Godzilla',eyeofrah:'Eye of Rah',msn:'MSN',regularshow:'Regular Show',knee:'Knee Surgery',minecraft:'Minecraft Cave',pokemon:'Pokémon Wall',whatsapp:'WhatsApp Web',tiktok:'TikTok Core',alien:'Annihilation',nfl:'NFL Theme'};
+const SFX_NAMES=['getout','godzilla','eyeofrah','msn','regularshow','knee','minecraft','pokemon','whatsapp','tiktok','alien','nfl','cestvrai','ragebait'];
+const SFX_LABEL={getout:'Get Out!',godzilla:'Godzilla',eyeofrah:'Eye of Rah',msn:'MSN',regularshow:'Regular Show',knee:'Knee Surgery',minecraft:'Minecraft Cave',pokemon:'Pokémon Wall',whatsapp:'WhatsApp Web',tiktok:'TikTok Core',alien:'Annihilation',nfl:'NFL Theme',cestvrai:'C\'est vrai',ragebait:'Ragebait'};
 const SFX_SCARY=new Set(['getout','godzilla','eyeofrah','knee','alien','nfl']);
-const AUTO_T=40, TAUNTS=[...SFX_NAMES,'auto'];
+const AUTO_T=40, TAUNTS=[...SFX_NAMES,'auto'],AUTO_I=TAUNTS.length-1;
 function srand(seed){let a=(seed>>>0)||1;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const woodTex=canvasTex(128,(g,s)=>{g.fillStyle='#a8774a';g.fillRect(0,0,s,s);for(let i=0;i<4;i++){g.fillStyle=i%2?'#9a6a3f':'#b2824f';g.fillRect(0,i*32+2,s,29);g.fillStyle='rgba(55,32,14,.55)';g.fillRect(0,i*32,s,2)}
   for(let k=0;k<50;k++){g.fillStyle='rgba(70,40,15,.2)';g.fillRect(Math.random()*s,Math.random()*s,Math.random()*34+6,1)}g.fillStyle='#3a3d42';for(const x of[8,s-12])for(let i=0;i<4;i++)g.fillRect(x,i*32+14,4,4)});
@@ -2190,7 +2190,7 @@ function tauntAt(x,z,ty,src,auth,y){playTaunt(x,z,ty,y??src?.y);const ox=x,oz=z;
   if(src)src.heard=W.time;if(!auth)return;
   for(const h of W.hunters){if(!h.alive||h.puppet||h.state==='chase')continue;const d=Math.hypot(h.x-x,h.z-z),k=clamp(1-d/HEAR,0,1);if(Math.random()>Math.sqrt(k))continue;const e=6+d*.3;h.state='noise';h.nx=ox+rand(-e,e);h.nz=oz+rand(-e,e);h.timer=12;h.prog={x:h.x,z:h.z,t:0}}}
 function doTaunt(auto,si){const p=W.player;if((W.mode!=='prop'&&W.mode!=='disguise')||!p.hider||!p.alive)return;if(!auto&&W.tauntCd>0)return;
-  const ti=auto?12:si>=0&&si<12?si:Math.random()*12|0;W.tauntCd=6;W.autoT=AUTO_T;W.myTaunt={k:++W.tauntK,t:ti};
+  const ti=auto?AUTO_I:si>=0&&si<SFX_NAMES.length?si:Math.random()*SFX_NAMES.length|0;W.tauntCd=6;W.autoT=AUTO_T;W.myTaunt={k:++W.tauntK,t:ti};
   toast(auto?'Provocation automatique : les chasseurs t\'ont entendu':'Provocation : '+SFX_LABEL[TAUNTS[ti]]);tauntAt(p.x,p.z,TAUNTS[ti],p,!W.net||W.net.host)}
 // tir d'un chasseur humain : on touche ce que le viseur montre
 function propShoot(){humanShoot()}
@@ -2246,7 +2246,7 @@ function spawnBots(n){for(let i=0;i<n;i++){const b=makeAgent('bot',appearance())
     if(blocked(x,z,.45)||CORNERS.some(([cx,cz])=>Math.hypot(cx-x,cz-z)<18)||W.bots.some(q=>Math.hypot(q.x-x,q.z-z)<6))continue;b.x=x;b.z=z;ti=o.ti;b.heading=o.ry;break}
   setProp(b,ti,true);W.bots.push(b);W.hiders.push(b)}}
 function updateBot(b,dt){if(!b.alive){deadAnim(b,dt);return}let spd=0;
-  if(W.grace<=0){b.tauntT-=dt;if(b.tauntT<=0){b.tauntT=AUTO_T*rand(.7,1);const ty=12;W.ev.push([++W.evK,b.x*10|0,b.z*10|0,ty,(b.y||0)*10|0]);if(W.ev.length>8)W.ev.shift();tauntAt(b.x,b.z,TAUNTS[ty],b,true)}}
+  if(W.grace<=0){b.tauntT-=dt;if(b.tauntT<=0){b.tauntT=AUTO_T*rand(.7,1);const ty=AUTO_I;W.ev.push([++W.evK,b.x*10|0,b.z*10|0,ty,(b.y||0)*10|0]);if(W.ev.length>8)W.ev.shift();tauntAt(b.x,b.z,TAUNTS[ty],b,true)}}
   if(b.hitT>.25&&b.flee<=0&&b.hitFrom){b.flee=2.4;b.fx=b.hitFrom.x;b.fz=b.hitFrom.z}
   if(b.flee>0){b.flee-=dt;const dx=b.x-b.fx,dz=b.z-b.fz,d=Math.hypot(dx,dz)||1;spd=3.8;steer(b,dx/d,dz/d,dt,spd,6)}
   b.speed=lerp(b.speed,spd,Math.min(1,dt*8));propAnim(b,dt)}
@@ -3255,7 +3255,7 @@ function frame(now){requestAnimationFrame(frame);try{padTick(Math.min(.05,(now-l
 const TIPS=[`Astuce : en Disguise, copie l'apparence d'un passant avec ${K('copy')}`,`Astuce : en Prop Hunt, ${K('freeze')} fige ton objet sur place`,'Astuce : en Murder, ramasse 5 indices pour obtenir un pistolet','Astuce : en Prop Hunt, tirer sur un faux objet coûte de la vie au chasseur','Astuce : règle la qualité graphique dans les paramètres','Astuce : change tes touches dans les paramètres'];
 let tipI=Math.random()*TIPS.length|0;const tipT=setInterval(()=>{const t=$('ltip');if(!t)return clearInterval(tipT);t.style.opacity=0;setTimeout(()=>{t.textContent=TIPS[tipI++%TIPS.length];t.style.opacity=1},300)},2600);$('ltip').textContent=TIPS[tipI++%TIPS.length];
 loadAssets().catch(e=>{console.warn('Personnages 3D indisponibles, retour aux formes simples',e);REAL=false}).finally(()=>{toMenu();show('title');const L=$('loading');L.classList.add('done');setTimeout(()=>L.remove(),600);clearInterval(tipT);const tl=$('tLogo');tl.classList.replace('idle','intro');setTimeout(()=>tl.classList.replace('intro','idle'),1300);$('startB').focus();requestAnimationFrame(frame)});
-window.__W=W;W.THREE=THREE;W.SPEC=SPEC;W.propHL=propHL;W.propLook=propLook;W.HL=HL;W.hiderDown=hiderDown;W.specNext=specNext;W.VC=VC;W.doTaunt=doTaunt;W.WT=WEAP_T;W.knifeMesh=knifeMesh;W.obbPush=obbPush;W.footOf=footOf;W.spawn=s=>{W.mode=W.mode||"prop";spawnWorldProps(s)};W.makeProp=makePropMesh;W.WEAP=WEAP;W.selectWeapon=selectWeapon;W.weapParts=weapParts;W.sndCalc=sndCalc;W.voiceVol=voiceVol;W.PT_BASE=PT_BASE;W.GP=GP;W.PAD=PAD;W.aimTarget=aimTarget;W.hpMax=hpMax;W.becomeProp=becomeProp;W.SRCS=SRCS;W.PT=PT;W.setProp=setProp;W.propLook=propLook;W.PROPS=PROPS;W.finish=finish;W.busyShow=busyShow;W.busyHide=busyHide;W.WH=WH;W.openWheel=openWheel;W.whSel=whSel;W.whGo=whGo;W.SFXB=SFXB;W.mus=()=>MUS;W.hearAt=hearAt;W.SET=SET;W.keys=keys;W.pathTo=pathTo;W.legPath=legPath;W.colliders=colliders;W.POIS=POIS;W.groundAt=groundAt;W.setMap=setMap;W.MAPS=MAPS;W.vc=VC;W.MU=MU;W.cam=cam;W.canSee=canSee;W.sim=n=>{for(let i=0;i<n;i++){W.time+=.05;W.npcs.forEach(a=>updateNPC(a,.05));physics()}};window.__start=start;W.humanShoot=humanShoot;W.camera=camera;W.aimPose=aimPose;W.animate=animate;W.hostState=hostState;W.setLook=setLook;W.lookTarget=lookTarget;W.copyLook=copyLook;W.throwNoise=throwNoise;W.SET=SET;W.PROPS=PROPS;W.PT=PT;W.becomeProp=becomeProp;W.propLook=propLook;W.doTaunt=doTaunt;W.setProp=setProp;W.MU=MU;W.myRec=myRec;W.byPid=byPid;W.pidOf=pidOf;W.participants=participants;W.murderPick=murderPick;W.stabTarget=stabTarget;
+window.__W=W;W.THREE=THREE;W.SPEC=SPEC;W.propHL=propHL;W.propLook=propLook;W.HL=HL;W.hiderDown=hiderDown;W.specNext=specNext;W.VC=VC;W.doTaunt=doTaunt;W.SFXB=SFXB;W.WT=WEAP_T;W.knifeMesh=knifeMesh;W.obbPush=obbPush;W.footOf=footOf;W.spawn=s=>{W.mode=W.mode||"prop";spawnWorldProps(s)};W.makeProp=makePropMesh;W.WEAP=WEAP;W.selectWeapon=selectWeapon;W.weapParts=weapParts;W.sndCalc=sndCalc;W.voiceVol=voiceVol;W.PT_BASE=PT_BASE;W.GP=GP;W.PAD=PAD;W.aimTarget=aimTarget;W.hpMax=hpMax;W.becomeProp=becomeProp;W.SRCS=SRCS;W.PT=PT;W.setProp=setProp;W.propLook=propLook;W.PROPS=PROPS;W.finish=finish;W.busyShow=busyShow;W.busyHide=busyHide;W.WH=WH;W.openWheel=openWheel;W.whSel=whSel;W.whGo=whGo;W.SFXB=SFXB;W.mus=()=>MUS;W.hearAt=hearAt;W.SET=SET;W.keys=keys;W.pathTo=pathTo;W.legPath=legPath;W.colliders=colliders;W.POIS=POIS;W.groundAt=groundAt;W.setMap=setMap;W.MAPS=MAPS;W.vc=VC;W.MU=MU;W.cam=cam;W.canSee=canSee;W.sim=n=>{for(let i=0;i<n;i++){W.time+=.05;W.npcs.forEach(a=>updateNPC(a,.05));physics()}};window.__start=start;W.humanShoot=humanShoot;W.camera=camera;W.aimPose=aimPose;W.animate=animate;W.hostState=hostState;W.setLook=setLook;W.lookTarget=lookTarget;W.copyLook=copyLook;W.throwNoise=throwNoise;W.SET=SET;W.PROPS=PROPS;W.PT=PT;W.becomeProp=becomeProp;W.propLook=propLook;W.doTaunt=doTaunt;W.setProp=setProp;W.MU=MU;W.myRec=myRec;W.byPid=byPid;W.pidOf=pidOf;W.participants=participants;W.murderPick=murderPick;W.stabTarget=stabTarget;
 }
 </script>
 </body>
